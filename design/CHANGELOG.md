@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased -- README: using your own copy of gNATSGO
+
+### Added
+- README section on obtaining gNATSGO, which files to use (GeoPackage and the regional MUKEY raster), and how to point the tools at them.
+
 ## Unreleased -- move example data to the October 2026 gNATSGO release
 
 ### Changed

@@ -21,6 +21,19 @@ The tools need `numpy`, `pandas`, `scipy`, `geopandas`, `shapely`, `pyproj`, `ra
 
 Soil data come from the USDA Natural Resources Conservation Service (NRCS) [Gridded National Soil Survey Geographic Database (gNATSGO)](https://www.nrcs.usda.gov/resources/data-and-reports/gridded-national-soil-survey-geographic-database-gnatsgo): a 30 m MUKEY raster (`muraster_30m.tif`) and a GeoPackage whose `muaggatt` table holds the soil attributes for each MUKEY. The example uses the October 2026 release (`gNATSGO_10_01_2026.gpkg`, the latest release at the time of writing). The tools were also run on the February 2025 release (`gNATSGO_02_03_2025.gpkg`), which has the same layout; the HSG grid for the South Manitou example is identical for the two releases, and the AWC grid differs in about 1.5% of cells.
 
+### Using your own copy of gNATSGO
+
+You do not need gNATSGO to run the examples below: the repository includes small subsets for the South Manitou example (`data/mukey__south_manitou.tif` and `data/gnatsgo__south_manitou.gpkg`). You need the full data only to work on a different area.
+
+1. **Download gNATSGO** from the NRCS page linked above and extract it anywhere with enough disk space (the October 2026 release has a 55 GB GeoPackage and a 1.7 GB CONUS raster). NRCS publishes a new release each year, usually in January. The tools do not download the data.
+2. **Find the two files you need** in the extracted folder:
+   * the GeoPackage, e.g., `gNATSGO_10_01_2026.gpkg`. Its `muaggatt` table holds the soil properties for each map unit key (MUKEY).
+   * the MUKEY raster covering your area. `muraster_30m.tif` covers the contiguous United States (EPSG:5070). The folder also holds regional rasters (for example `muraster_30m_Alaska.tif`, `_Hawaii.tif` and `_Puerto_Rico.tif`) in other coordinate systems. The tools convert the project extent to the raster's CRS, but only the CONUS raster has been tested.
+3. **Point the tools at them with full paths.** Pass the raster as `--input` and the GeoPackage as `--gpkg` to `swb2-prep-hsg` and `swb2-prep-awc`. They read only the part of the raster that covers your grid, so the files do not need to be copied into this repository. Run `swb2-prep-grid` first, because the grid defines the area to read.
+4. **Optionally, save a small subset** of the area with `swb2-prep-gnatsgo` (below) and use that subset in later runs or share it with the project.
+
+The tests that compare the full files with the subset in `data/` look for the full files in the folder named by the `SWB2_PREP_GNATSGO_DIR` environment variable, and skip when it is not set. See `DEVELOPMENT.md`.
+
 Land use comes from the USDA Cropland Data Layer (CDL), and the DEM for the flow direction grid from HydroSHEDS in the South Manitou example.
 
 ## Running the examples
