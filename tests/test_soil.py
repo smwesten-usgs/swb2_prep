@@ -3,14 +3,10 @@
 
 from __future__ import annotations
 
-import sqlite3
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import pytest
-
-pyogrio = pytest.importorskip("pyogrio")
 
 from swb2_prep.common.soil import (
     list_unmapped_awc_units,
@@ -23,7 +19,7 @@ from swb2_prep.common.soil import (
 
 
 @pytest.fixture
-def small_gpkg(tmp_path: Path) -> Path:
+def small_gpkg(make_muaggatt_gpkg) -> Path:
     """Build a tiny GeoPackage with a muaggatt table whose FIDs equal the MUKEYs.
 
     MUKEY 100: 'A'           -> recognized
@@ -34,22 +30,13 @@ def small_gpkg(tmp_path: Path) -> Path:
     The aws0150wta column (inches over 150 cm) gives AWC in/ft of
     6.0, null, 3.0 and 0.8 for MUKEYs 100, 200, 300 and 400.
     """
-    gpkg_path = tmp_path / "small.gpkg"
-    table = pd.DataFrame({
-        "musym": ["a", "b", "c", "d"],
-        "muname": ["Alpha", "Bravo", "Charlie", "Delta"],
-        "hydgrpdcd": ["A", None, " b/d ", "X"],
-        "aws0150wta": [75.0, None, 37.5, 10.0],
-    })
-    pyogrio.write_dataframe(table, gpkg_path, layer="muaggatt", driver="GPKG", geometry_name=None)
-
-    # pyogrio assigns FIDs 1..n; rewrite them so FID equals MUKEY
-    with sqlite3.connect(gpkg_path) as connection:
-        for old_fid, mukey in zip([1, 2, 3, 4], [100, 200, 300, 400]):
-            connection.execute("UPDATE muaggatt SET fid = ? WHERE fid = ?", (mukey + 1000, old_fid))
-        for mukey in [100, 200, 300, 400]:
-            connection.execute("UPDATE muaggatt SET fid = ? WHERE fid = ?", (mukey, mukey + 1000))
-    return gpkg_path
+    return make_muaggatt_gpkg(
+        mukeys=[100, 200, 300, 400],
+        musym=["a", "b", "c", "d"],
+        muname=["Alpha", "Bravo", "Charlie", "Delta"],
+        hydgrpdcd=["A", None, " b/d ", "X"],
+        aws0150wta=[75.0, None, 37.5, 10.0],
+    )
 
 
 def test_read_hsg_lookup_omits_null_and_unrecognized(small_gpkg: Path):

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased -- gNATSGO helpers (common/gnatsgo.py)
+
+### Added
+- `swb2_prep/common/gnatsgo.py`: `read_mukey_window()` (reads only the part of a MUKEY raster that covers a bounding box, converting the bounds to the raster CRS, padding and clipping to the raster), `unique_mukeys()`, `read_muaggatt()` and `check_mukey_coverage()` (raises if no raster MUKEY is in the table).
+- `read_muaggatt()` takes the MUKEY from a `mukey` attribute column when present (CONUS gNATSGO layout) and from the feature ID otherwise (subset layout).
+- `tests/test_gnatsgo.py` and a shared `tests/conftest.py` factory for small muaggatt GeoPackages.
+
+### Changed
+- `soil.py` reads `muaggatt` through `read_muaggatt()`. The lookup and unmapped-unit functions accept an optional `mukeys` filter.
+
 ## Unreleased -- run separator in logs
 
 ### Added

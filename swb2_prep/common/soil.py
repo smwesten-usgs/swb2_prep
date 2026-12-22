@@ -10,13 +10,12 @@ AWC values (inches per foot).
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Dict, Optional, Union
+from typing import Dict, Iterable, Optional, Union
 
-import geopandas as gpd
 import numpy as np
 import pandas as pd
 
+from swb2_prep.common.gnatsgo import read_muaggatt
 from swb2_prep.common.utils import PathLike
 
 __all__ = [
@@ -40,7 +39,10 @@ HSG_MAPPING: Dict[str, int] = {
 }
 """Mapping of HSG string codes to integer values used in SWB2 grids."""
 
-def _read_hsg_table(gpkg_path: PathLike) -> pd.DataFrame:
+def _read_hsg_table(
+    gpkg_path: PathLike,
+    mukeys: Optional[Iterable[int]] = None,
+) -> pd.DataFrame:
     """Read the muaggatt table and attach a numeric HSG code to each MUKEY.
 
     Raw HSG strings are stripped of whitespace and upper-cased before they are
@@ -48,8 +50,10 @@ def _read_hsg_table(gpkg_path: PathLike) -> pd.DataFrame:
     numeric code of NaN; no default code is assumed here.
 
     Args:
-        gpkg_path: Path to a GeoPackage containing a ``muaggatt`` layer.
-            The GeoPackage FID is expected to equal the MUKEY value.
+        gpkg_path: Path to a GeoPackage containing a ``muaggatt`` layer
+            (see :func:`swb2_prep.common.gnatsgo.read_muaggatt` for how the
+            MUKEY is found).
+        mukeys: If given, keep only these MUKEYs.
 
     Returns:
         DataFrame with columns ``MUKEY`` (uint32), ``musym`` and ``muname``
@@ -60,22 +64,7 @@ def _read_hsg_table(gpkg_path: PathLike) -> pd.DataFrame:
         FileNotFoundError: If ``gpkg_path`` does not exist.
         KeyError: If no recognized HSG column is found in muaggatt.
     """
-    gpkg_path = Path(gpkg_path)
-    if not gpkg_path.exists():
-        raise FileNotFoundError(f"GeoPackage not found: {gpkg_path}")
-
-    muaggatt = gpd.read_file(
-        gpkg_path,
-        layer="muaggatt",
-        fid_as_index=True,
-        ignore_geometry=True,
-        use_arrow=True,
-    )
-
-    # Derive MUKEY from the FID index
-    muaggatt["MUKEY"] = pd.to_numeric(muaggatt.index, errors="coerce")
-    muaggatt = muaggatt.dropna(subset=["MUKEY"])
-    muaggatt["MUKEY"] = muaggatt["MUKEY"].astype(np.uint32)
+    muaggatt = read_muaggatt(gpkg_path, mukeys=mukeys)
 
     # Locate HSG column (case-insensitive)
     hsg_col = _find_hsg_column(muaggatt.columns)
@@ -98,6 +87,7 @@ def _read_hsg_table(gpkg_path: PathLike) -> pd.DataFrame:
 def read_hsg_lookup(
     gpkg_path: PathLike,
     default_code: Optional[int] = None,
+    mukeys: Optional[Iterable[int]] = None,
 ) -> Dict[int, int]:
     """Read the muaggatt table from a gNATSGO GeoPackage and build a MUKEY-to-HSG lookup.
 
@@ -112,6 +102,7 @@ def read_hsg_lookup(
             The GeoPackage FID is expected to equal the MUKEY value.
         default_code: HSG code to assign to map units with a null or
             unrecognized HSG value. ``None`` (the default) leaves them out.
+        mukeys: If given, build the lookup only for these MUKEYs.
 
     Returns:
         Dictionary mapping MUKEY (uint32) to numeric HSG code (int).
@@ -120,7 +111,7 @@ def read_hsg_lookup(
         FileNotFoundError: If ``gpkg_path`` does not exist.
         KeyError: If no recognized HSG column is found in muaggatt.
     """
-    hsg_table = _read_hsg_table(gpkg_path)
+    hsg_table = _read_hsg_table(gpkg_path, mukeys=mukeys)
 
     numeric_codes = hsg_table["hsg_numeric"]
     if default_code is not None:
@@ -132,11 +123,15 @@ def read_hsg_lookup(
     )
 
 
-def list_unmapped_hsg_units(gpkg_path: PathLike) -> pd.DataFrame:
+def list_unmapped_hsg_units(
+    gpkg_path: PathLike,
+    mukeys: Optional[Iterable[int]] = None,
+) -> pd.DataFrame:
     """List map units whose HSG value is null or not in :data:`HSG_MAPPING`.
 
     Args:
         gpkg_path: Path to a GeoPackage containing a ``muaggatt`` layer.
+        mukeys: If given, look only at these MUKEYs.
 
     Returns:
         DataFrame with columns ``MUKEY``, ``musym`` and ``muname`` (when
@@ -146,7 +141,7 @@ def list_unmapped_hsg_units(gpkg_path: PathLike) -> pd.DataFrame:
         FileNotFoundError: If ``gpkg_path`` does not exist.
         KeyError: If no recognized HSG column is found in muaggatt.
     """
-    hsg_table = _read_hsg_table(gpkg_path)
+    hsg_table = _read_hsg_table(gpkg_path, mukeys=mukeys)
     unmapped = hsg_table[hsg_table["hsg_numeric"].isna()]
     return unmapped.drop(columns=["hsg_numeric"]).reset_index(drop=True)
 
@@ -195,7 +190,10 @@ def _find_hsg_column(columns: pd.Index) -> Union[str, None]:
 
 
 
-def _read_awc_table(gpkg_path: PathLike) -> pd.DataFrame:
+def _read_awc_table(
+    gpkg_path: PathLike,
+    mukeys: Optional[Iterable[int]] = None,
+) -> pd.DataFrame:
     """Read the muaggatt table and compute AWC (inches per foot) for each MUKEY.
 
     AWC is computed from ``aws0150wta`` (total inches over 150 cm depth); if
@@ -203,8 +201,10 @@ def _read_awc_table(gpkg_path: PathLike) -> pd.DataFrame:
     a null value get an AWC of NaN; no default value is assumed here.
 
     Args:
-        gpkg_path: Path to a GeoPackage containing a ``muaggatt`` layer.
-            The GeoPackage FID is expected to equal the MUKEY value.
+        gpkg_path: Path to a GeoPackage containing a ``muaggatt`` layer
+            (see :func:`swb2_prep.common.gnatsgo.read_muaggatt` for how the
+            MUKEY is found).
+        mukeys: If given, keep only these MUKEYs.
 
     Returns:
         DataFrame with columns ``MUKEY`` (uint32), ``musym`` and ``muname``
@@ -215,22 +215,7 @@ def _read_awc_table(gpkg_path: PathLike) -> pd.DataFrame:
         FileNotFoundError: If ``gpkg_path`` does not exist.
         KeyError: If neither ``aws0150wta`` nor ``aws0100wta`` is found in muaggatt.
     """
-    gpkg_path = Path(gpkg_path)
-    if not gpkg_path.exists():
-        raise FileNotFoundError(f"GeoPackage not found: {gpkg_path}")
-
-    muaggatt = gpd.read_file(
-        gpkg_path,
-        layer="muaggatt",
-        fid_as_index=True,
-        ignore_geometry=True,
-        use_arrow=True,
-    )
-
-    # Derive MUKEY from the FID index
-    muaggatt["MUKEY"] = pd.to_numeric(muaggatt.index, errors="coerce")
-    muaggatt = muaggatt.dropna(subset=["MUKEY"]).copy()
-    muaggatt["MUKEY"] = muaggatt["MUKEY"].astype(np.uint32)
+    muaggatt = read_muaggatt(gpkg_path, mukeys=mukeys)
 
     # Compute AWC (inches per foot)
     if "aws0150wta" in muaggatt.columns:
@@ -256,6 +241,7 @@ def _read_awc_table(gpkg_path: PathLike) -> pd.DataFrame:
 def read_awc_lookup(
     gpkg_path: PathLike,
     default_value: Optional[float] = None,
+    mukeys: Optional[Iterable[int]] = None,
 ) -> Dict[int, float]:
     """Read the muaggatt table from a gNATSGO GeoPackage and build a MUKEY-to-AWC lookup.
 
@@ -273,6 +259,7 @@ def read_awc_lookup(
             The GeoPackage FID is expected to equal the MUKEY value.
         default_value: AWC (inches/foot) to assign to map units with a null
             AWC. ``None`` (the default) leaves them out.
+        mukeys: If given, build the lookup only for these MUKEYs.
 
     Returns:
         Dictionary mapping MUKEY (uint32) to AWC in inches/foot (float32).
@@ -281,7 +268,7 @@ def read_awc_lookup(
         FileNotFoundError: If ``gpkg_path`` does not exist.
         KeyError: If neither ``aws0150wta`` nor ``aws0100wta`` is found in muaggatt.
     """
-    awc_table = _read_awc_table(gpkg_path)
+    awc_table = _read_awc_table(gpkg_path, mukeys=mukeys)
 
     awc_values = awc_table["awc_in_per_ft"]
     if default_value is not None:
@@ -291,11 +278,15 @@ def read_awc_lookup(
     return dict(zip(awc_table.loc[has_value, "MUKEY"], awc_values[has_value].astype(np.float32)))
 
 
-def list_unmapped_awc_units(gpkg_path: PathLike) -> pd.DataFrame:
+def list_unmapped_awc_units(
+    gpkg_path: PathLike,
+    mukeys: Optional[Iterable[int]] = None,
+) -> pd.DataFrame:
     """List map units whose AWC value is null.
 
     Args:
         gpkg_path: Path to a GeoPackage containing a ``muaggatt`` layer.
+        mukeys: If given, look only at these MUKEYs.
 
     Returns:
         DataFrame with columns ``MUKEY`` and, when present in the table,
@@ -305,7 +296,7 @@ def list_unmapped_awc_units(gpkg_path: PathLike) -> pd.DataFrame:
         FileNotFoundError: If ``gpkg_path`` does not exist.
         KeyError: If neither ``aws0150wta`` nor ``aws0100wta`` is found in muaggatt.
     """
-    awc_table = _read_awc_table(gpkg_path)
+    awc_table = _read_awc_table(gpkg_path, mukeys=mukeys)
     unmapped = awc_table[awc_table["awc_in_per_ft"].isna()]
     return unmapped.drop(columns=["awc_in_per_ft"]).reset_index(drop=True)
 
