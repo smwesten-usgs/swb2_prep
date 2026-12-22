@@ -395,3 +395,80 @@ def test_hsg_default_option_assigns_code_to_unmapped_units(tmp_out: Path, data_d
 
     assert "assigned HSG code 1" in err
     assert "set to nodata" not in err
+
+
+@pytest.fixture(scope="session")
+def conus_files(data_dir: Path) -> tuple[Path, Path]:
+    """Locate the full CONUS gNATSGO MUKEY raster and GeoPackage; skip if absent."""
+    raster = data_dir / "muraster_30m.tif"
+    gpkg = data_dir / "gNATSGO_02_03_2025.gpkg"
+    if not raster.exists() or not gpkg.exists():
+        pytest.skip("CONUS gNATSGO files (muraster_30m.tif, gNATSGO_02_03_2025.gpkg) not present")
+    return raster, gpkg
+
+
+def test_hsg_from_conus_files_matches_subset_files(
+    tmp_out: Path, data_dir: Path, example_dir: Path, conus_files: tuple[Path, Path]
+):
+    """Reading a window of the CONUS raster/GeoPackage gives the same grid as the subset files.
+
+    Expected outcome:
+        - Both runs exit with return code 0.
+        - The log of the CONUS run reports a MUKEY window and that every MUKEY was found.
+        - Away from the outer cells (where the small subset raster ends), the two grids agree.
+    """
+    conus_raster, conus_gpkg = conus_files
+    out_subset = tmp_out / "subset"
+    out_conus = tmp_out / "conus"
+    out_subset.mkdir()
+    out_conus.mkdir()
+
+    rc, _, err = _run_cli(_base_args(data_dir, example_dir, out_subset))
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    conus_args = [
+        "--input", conus_raster.as_posix(),
+        "--gpkg", conus_gpkg.as_posix(),
+        "--output-dir", out_conus.as_posix(),
+        "--project-options", (example_dir / "project_options.toml").as_posix(),
+    ]
+    rc, _, err = _run_cli(conus_args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+    assert "MUKEY window:" in err
+    assert "(100.0%)" in err
+
+    with rasterio.open(next(out_subset.glob("*.tif"))) as dataset:
+        subset_grid = dataset.read(1)
+    with rasterio.open(next(out_conus.glob("*.tif"))) as dataset:
+        conus_grid = dataset.read(1)
+
+    assert conus_grid.shape == subset_grid.shape
+    subset_interior = subset_grid[3:-3, 3:-3]
+    conus_interior = conus_grid[3:-3, 3:-3]
+    assert np.array_equal(conus_interior, subset_interior)
+
+
+def test_hsg_mukey_raster_not_overlapping_template_errors(
+    tmp_out: Path, data_dir: Path, example_dir: Path, tmp_path: Path
+):
+    """A MUKEY raster that does not cover the grid template fails with a clear message."""
+    from rasterio.transform import from_origin
+
+    far_away_raster = tmp_path / "far_away_mukey.tif"
+    with rasterio.open(
+        far_away_raster, "w", driver="GTiff", height=5, width=5, count=1, dtype="uint32",
+        crs="EPSG:5070", transform=from_origin(0.0, 0.0, 30.0, 30.0), nodata=0,
+    ) as dataset:
+        dataset.write(np.ones((5, 5), dtype="uint32"), 1)
+
+    args = [
+        "--input", far_away_raster.as_posix(),
+        "--gpkg", (data_dir / "gnatsgo__south_manitou.gpkg").as_posix(),
+        "--output-dir", tmp_out.as_posix(),
+        "--project-options", (example_dir / "project_options.toml").as_posix(),
+    ]
+    rc, _, err = _run_cli(args)
+
+    assert rc != 0
+    assert "does not overlap" in err
+

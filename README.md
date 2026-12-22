@@ -118,6 +118,8 @@ swb2-prep-hsg ^
   --prefix south_manitou
 ```
 
+`--input` and `--gpkg` may be small files clipped to the project area (as in this example) or the full CONUS gNATSGO files (`muraster_30m.tif` and the gNATSGO GeoPackage). Only the part of the raster that covers the grid template is read, and the log reports how many of its MUKEYs were found in the `muaggatt` table.
+
 HSG codes follow the SWB2 documentation: A=1, B=2, C=3, D=4, A/D=5, B/D=6, C/D=7. Dual-class groups are kept as their own codes, so the SWB2 lookup tables need a column for each code that appears.
 
 Map units with a null or unrecognized HSG value become nodata. The log names each such map unit and its cell count. Two options handle them:

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased -- HSG/AWC read a window of the MUKEY raster
+
+### Changed
+- `swb2-prep-hsg` and `swb2-prep-awc` read only the part of `--input` that covers the grid template (via `read_mukey_window_for_template()`), so the full CONUS MUKEY raster and GeoPackage can be used directly. The soil lookups are limited to the MUKEYs in the window.
+- Both log the MUKEY window size, the number of distinct MUKEYs, how many were found in `muaggatt`, and a warning listing any that are missing.
+- `--input` now raises a clear error when the raster does not overlap the template.
+
+### Added
+- `mukey_window_to_dataarray()` and `report_mukey_coverage()` in `common/gnatsgo.py`.
+- Tests: CONUS-direct output matches subset-file output (skipped when the CONUS files are absent); non-overlapping raster errors.
+
 ## Unreleased -- gNATSGO helpers (common/gnatsgo.py)
 
 ### Added

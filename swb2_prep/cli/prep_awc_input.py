@@ -29,6 +29,14 @@ import xarray as xr
 from rasterio.warp import Resampling
 
 from swb2_prep.common.config import load_project_options
+from swb2_prep.common.gnatsgo import (
+    check_mukey_coverage,
+    mukey_window_to_dataarray,
+    read_mukey_window_for_template,
+    read_muaggatt,
+    report_mukey_coverage,
+    unique_mukeys,
+)
 from swb2_prep.common.io import ensure_dtype_and_nodata, write_geotiff_xr, write_arc_ascii
 from swb2_prep.common.log import log_nodata_summary, log_value_distribution, setup_logging
 from swb2_prep.common.paths import build_output_filename
@@ -51,7 +59,8 @@ def parse_args() -> argparse.Namespace:
         description="Prepare AWC raster (inches/foot) aligned to the SWB grid template."
     )
     parser.add_argument("--input", type=Path, required=True,
-                        help="Path to input MUKEY raster (GeoTIFF).")
+                        help="Path to input MUKEY raster (GeoTIFF). Only the part covering the grid "
+                             "template is read, so the full CONUS raster can be used.")
     parser.add_argument("--gpkg", type=Path, required=True,
                         help="Path to gNATSGO GeoPackage containing muaggatt table.")
     parser.add_argument("--project-options", dest="project_options", type=Path,
@@ -136,16 +145,25 @@ def main() -> None:
     # Open template (authoritative CRS, transform, shape)
     template = rxr.open_rasterio(template_path, masked=False).squeeze("band", drop=True)
 
-    # Read MUKEY raster (unmasked — we need raw integer MUKEY values)
-    mukey_da = rxr.open_rasterio(args.input, masked=False).squeeze("band", drop=True)
+    # Read only the part of the MUKEY raster that covers the template (unmasked: we
+    # need raw integer MUKEY values). Works for a small clipped raster and for the
+    # full CONUS raster alike.
+    mukey_window = read_mukey_window_for_template(args.input, template)
+    mukey_da = mukey_window_to_dataarray(mukey_window)
+    mukey_array = mukey_da.values
+    window_mukeys = unique_mukeys(mukey_array, mukey_window.nodata)
+    log.info(f"MUKEY window: {mukey_array.shape[0]} rows x {mukey_array.shape[1]} columns, "
+             f"{window_mukeys.size} distinct MUKEYs.")
+    mukey_coverage = check_mukey_coverage(
+        window_mukeys, read_muaggatt(args.gpkg, mukeys=window_mukeys)["MUKEY"]
+    )
+    report_mukey_coverage(log, mukey_coverage)
 
     # Build MUKEY -> AWC lookup from GeoPackage
-    lookup = read_awc_lookup(args.gpkg, default_value=args.awc_default)
-
-    mukey_array = mukey_da.values
+    lookup = read_awc_lookup(args.gpkg, default_value=args.awc_default, mukeys=window_mukeys)
 
     # Report map units with a null AWC value that appear in the raster
-    unmapped_units = list_unmapped_awc_units(args.gpkg)
+    unmapped_units = list_unmapped_awc_units(args.gpkg, mukeys=window_mukeys)
     unmapped_cell_total = 0
     for _, unit in unmapped_units.iterrows():
         cell_count = int((mukey_array == unit["MUKEY"]).sum())

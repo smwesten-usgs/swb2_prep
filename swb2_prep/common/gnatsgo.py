@@ -11,6 +11,7 @@ raster and the table agree about which MUKEYs exist.
 
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +21,8 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import rasterio
+import rioxarray  # noqa: F401  (registers the .rio accessor)
+import xarray as xr
 from rasterio.transform import Affine
 from rasterio.warp import transform_bounds
 from rasterio.windows import Window, WindowError
@@ -30,9 +33,12 @@ __all__ = [
     "MukeyWindow",
     "MukeyCoverage",
     "read_mukey_window",
+    "read_mukey_window_for_template",
+    "mukey_window_to_dataarray",
     "unique_mukeys",
     "read_muaggatt",
     "check_mukey_coverage",
+    "report_mukey_coverage",
 ]
 
 MukeyBounds = Tuple[float, float, float, float]
@@ -145,6 +151,61 @@ def read_mukey_window(
         )
 
 
+def read_mukey_window_for_template(
+    raster_path: PathLike,
+    template: xr.DataArray,
+    *,
+    pad_cells: int = 1,
+) -> MukeyWindow:
+    """Read the part of a MUKEY raster that covers a grid template.
+
+    Args:
+        raster_path: Path to the MUKEY raster.
+        template: Template grid (a DataArray with CRS and transform via ``.rio``),
+            e.g., the ``swb_grid_template.tif`` written by ``swb2-prep-grid``.
+        pad_cells: Extra raster cells to include on every side (default 1).
+
+    Returns:
+        A :class:`MukeyWindow` covering the template extent.
+
+    Raises:
+        FileNotFoundError: If ``raster_path`` does not exist.
+        ValueError: If the template extent does not overlap the raster.
+    """
+    return read_mukey_window(
+        raster_path, tuple(template.rio.bounds()), template.rio.crs, pad_cells=pad_cells
+    )
+
+
+def mukey_window_to_dataarray(window: MukeyWindow) -> xr.DataArray:
+    """Wrap a :class:`MukeyWindow` as a DataArray with coordinates, CRS and nodata.
+
+    The result can be reprojected with ``rio.reproject_match`` like any raster
+    opened with rioxarray.
+
+    Args:
+        window: MUKEY window from :func:`read_mukey_window`.
+
+    Returns:
+        2-D DataArray with ``y`` and ``x`` coordinates (cell centers).
+    """
+    row_count, column_count = window.array.shape
+    transform = window.transform
+    x_centers = transform.c + (np.arange(column_count) + 0.5) * transform.a
+    y_centers = transform.f + (np.arange(row_count) + 0.5) * transform.e
+
+    mukey_da = xr.DataArray(
+        window.array,
+        dims=("y", "x"),
+        coords={"y": y_centers, "x": x_centers},
+    )
+    mukey_da = mukey_da.rio.write_crs(window.crs)
+    mukey_da = mukey_da.rio.write_transform(transform)
+    if window.nodata is not None:
+        mukey_da = mukey_da.rio.write_nodata(window.nodata)
+    return mukey_da
+
+
 def unique_mukeys(mukey_array: np.ndarray, nodata: Optional[float] = None) -> np.ndarray:
     """Return the sorted distinct MUKEYs in an array, leaving out the nodata value.
 
@@ -244,3 +305,22 @@ def check_mukey_coverage(
             "the same gNATSGO release."
         )
     return coverage
+
+
+def report_mukey_coverage(logger: logging.Logger, coverage: MukeyCoverage) -> None:
+    """Log how many raster MUKEYs were found in the muaggatt table.
+
+    Args:
+        logger: Logger returned by ``setup_logging``.
+        coverage: Result of :func:`check_mukey_coverage`.
+    """
+    logger.info(
+        f"MUKEYs in raster window: {coverage.raster_mukey_count}; found in muaggatt: "
+        f"{coverage.matched_mukey_count} ({100.0 * coverage.matched_fraction:.1f}%)."
+    )
+    if coverage.missing_mukeys.size > 0:
+        missing_text = ", ".join(str(value) for value in coverage.missing_mukeys[:20])
+        logger.warning(
+            f"{coverage.missing_mukeys.size} MUKEYs are not in the muaggatt table and will be "
+            f"nodata: {missing_text}" + (" ..." if coverage.missing_mukeys.size > 20 else "")
+        )
