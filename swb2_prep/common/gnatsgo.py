@@ -20,6 +20,7 @@ from typing import Iterable, Optional, Tuple
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import pyogrio
 import rasterio
 import rioxarray  # noqa: F401  (registers the .rio accessor)
 import xarray as xr
@@ -39,6 +40,7 @@ __all__ = [
     "read_muaggatt",
     "check_mukey_coverage",
     "report_mukey_coverage",
+    "write_muaggatt_subset",
 ]
 
 MukeyBounds = Tuple[float, float, float, float]
@@ -324,3 +326,34 @@ def report_mukey_coverage(logger: logging.Logger, coverage: MukeyCoverage) -> No
             f"{coverage.missing_mukeys.size} MUKEYs are not in the muaggatt table and will be "
             f"nodata: {missing_text}" + (" ..." if coverage.missing_mukeys.size > 20 else "")
         )
+
+
+def write_muaggatt_subset(muaggatt: pd.DataFrame, gpkg_path: PathLike) -> Path:
+    """Write a muaggatt table to a new GeoPackage with the MUKEY as an ordinary column.
+
+    The MUKEY is stored in a column named ``mukey`` (the layout of the CONUS
+    gNATSGO GeoPackage), so :func:`read_muaggatt` reads the subset the same way.
+    An existing file at ``gpkg_path`` is replaced.
+
+    Args:
+        muaggatt: Table returned by :func:`read_muaggatt` (has a ``MUKEY`` column).
+        gpkg_path: Path of the GeoPackage to write.
+
+    Returns:
+        The path written.
+
+    Raises:
+        KeyError: If ``muaggatt`` has no ``MUKEY`` column.
+    """
+    if "MUKEY" not in muaggatt.columns:
+        raise KeyError("muaggatt table has no 'MUKEY' column.")
+
+    gpkg_path = Path(gpkg_path)
+    gpkg_path.unlink(missing_ok=True)
+
+    table_to_write = muaggatt.rename(columns={"MUKEY": "mukey"}).copy()
+    table_to_write["mukey"] = table_to_write["mukey"].astype("int64")
+    pyogrio.write_dataframe(
+        table_to_write, gpkg_path, layer="muaggatt", driver="GPKG", geometry_name=None
+    )
+    return gpkg_path

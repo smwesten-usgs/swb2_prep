@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased -- swb2-prep-gnatsgo
+
+### Added
+- `swb2-prep-gnatsgo` (`swb2_prep/cli/subset_gnatsgo.py`): reads the part of a MUKEY raster that covers the grid template and the matching `muaggatt` rows from a gNATSGO GeoPackage, and writes `mukey__<prefix>.tif` and `gnatsgo__<prefix>.gpkg`. Same options as the other CLIs (`--project-options`, `--output-dir`, `--prefix`, `--compress`, `--no-log`); logs the window, MUKEY coverage and files written. Replaces the Windows batch/GDAL command-line workflow.
+- `write_muaggatt_subset()` in `common/gnatsgo.py`: writes the table with the MUKEY in an ordinary `mukey` column (no `FID=MUKEY`).
+- `examples/south_manitou/subset_gnatsgo_cli.cmd`, README section, `tests/test_subset_gnatsgo.py`.
+
 ## Unreleased -- HSG/AWC read a window of the MUKEY raster
 
 ### Changed

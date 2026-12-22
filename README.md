@@ -7,6 +7,7 @@ Every tool writes a GeoTIFF and an Arc ASCII grid (`.asc` with `.prj`). All grid
 |------|---------|--------|
 | `swb2-prep-grid` | Define the SWB grid (CRS, resolution, snapped extent) | working |
 | `swb2-prep-landuse` | Land use / land cover grid (e.g., USDA Cropland Data Layer) | working |
+| `swb2-prep-gnatsgo` | Optional: subset of gNATSGO data (MUKEY raster window and `muaggatt` rows) for the grid | working |
 | `swb2-prep-hsg` | Hydrologic soil group grid from gNATSGO | working |
 | `swb2-prep-awc` | Available water capacity grid (inches/foot) from gNATSGO | working |
 | `swb2-prep-d8` | D8 flow direction grid from a DEM | working |
@@ -103,6 +104,21 @@ swb2-prep-landuse ^
 `--exclude-codes` sets every cell with the listed codes to nodata. Here that is code 111 (open water), which removes Lake Michigan and also any inland water. The log reports how many cells each code affected.
 
 ![land use grid](images/landuse_grid__south_manitou.png)
+
+### Optional: subset the gNATSGO data.
+
+The full CONUS gNATSGO files are very large (about 2.7 GB for the MUKEY raster and 63 GB for the GeoPackage). The HSG and AWC tools read only the part that covers the grid, so they can use the full files directly. To keep a small copy of just the area you need (to share a project, or to keep it in a repository), run:
+
+```batch
+swb2-prep-gnatsgo ^
+  --project-options "project_options.toml" ^
+  --input "..\..\data\muraster_30m.tif" ^
+  --gpkg "..\..\data\gNATSGO_02_03_2025.gpkg" ^
+  --output-dir "output" ^
+  --prefix south_manitou
+```
+
+This writes `mukey__south_manitou.tif` (the MUKEY raster window, in the source CRS) and `gnatsgo__south_manitou.gpkg` (a `muaggatt` layer with only the MUKEYs found in that window, stored in a `mukey` column). Use them as `--input` and `--gpkg` in Steps 3 and 4. The log reports how many MUKEYs were found in the table.
 
 ### Step 3. Generate hydrologic soil group grid.
 

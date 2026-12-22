@@ -39,6 +39,7 @@ swb2-prep-hsg = "swb2_prep.cli.prep_hsg_input:main"
 swb2-prep-d8 = "swb2_prep.cli.prep_d8_flowdir:main"
 swb2-prep-control = "swb2_prep.cli.make_swb_control_file:main"
 swb2-prep-grid = "swb2_prep.cli.define_swb_grid:main"
+swb2-prep-gnatsgo = "swb2_prep.cli.subset_gnatsgo:main"
 
 [tool.setuptools.packages.find]
 # Include the main package and all subpackages
