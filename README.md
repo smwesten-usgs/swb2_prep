@@ -1,14 +1,33 @@
 # swb2_prep
-[WIP] Another attempt at a Python package to prepare input grids and a basic swb2 control file at command line.
+[WIP] A Python package of command-line tools that prepare gridded input files for the USGS [SWB2](https://github.com/smwesten-usgs/swb2) soil-water-balance model.
 
-_The following examples assume that the command-line programs are run from inside the `swb2_prep\examples\south_manitou` directory._
+Every tool writes a GeoTIFF and an Arc ASCII grid (`.asc` with `.prj`). All grids share one origin, cell size, number of rows and columns, and coordinate reference system (CRS), because each tool aligns its output to a template grid created in Step 1.
 
+| Tool | Purpose | Status |
+|------|---------|--------|
+| `swb2-prep-grid` | Define the SWB grid (CRS, resolution, snapped extent) | working |
+| `swb2-prep-landuse` | Land use / land cover grid (e.g., USDA Cropland Data Layer) | working |
+| `swb2-prep-hsg` | Hydrologic soil group grid from gNATSGO | working |
+| `swb2-prep-awc` | Available water capacity grid (inches/foot) from gNATSGO | working |
+| `swb2-prep-d8` | D8 flow direction grid from a DEM | working |
+| `swb2-prep-control` | SWB2 control file | not implemented |
+
+## Requirements
+
+The tools need `numpy`, `pandas`, `scipy`, `geopandas`, `shapely`, `pyproj`, `rasterio`, `xarray`, `rioxarray`, `pysheds`, `toml` and `pyarrow` (plus `tomli` before Python 3.11). A conda/mamba environment is the easiest way to get the geospatial libraries. See `DEVELOPMENT.md` for notes on running the tests.
+
+## Running the examples
+
+_The following examples assume that the command-line programs are run from inside the `swb2_prep\examples\south_manitou` directory. Each step has a matching `.cmd` file in that directory._
+
+Every run starts with a line of 70 `-` characters, so the output of each tool is easy to find in the console and in `swb2_prep.log` (written next to `project_options.toml` unless `--no-log` is given). The log reports how many cells are nodata at each stage, how many cells a fill or a floor/ceiling changed, and which map units had no usable value.
 
 ### Step 1. Create the SWB grid.
 
 ```batch
 swb2-prep-grid ^
   --project-options "project_options.toml" ^
+  --input-dir "..\..\data" ^
   --polygon "..\..\data\aoi.shp" ^
   --resolution 30 ^
   --epsg EPSG:5070 ^
@@ -17,7 +36,7 @@ swb2-prep-grid ^
   --output-dir "output"
 ```
 
-This first script establishes the coordinate reference system, resolution, and extent for the desired swb2 application files. The grid details are written to a TOML file. The remaining command-line utilites expect this TOML file to be present, and will return an error of the file has not yet been created. In this example the TOML file is called 'project_options.toml' and it looks like this:
+This first script establishes the coordinate reference system, resolution, and extent for the desired swb2 application files. The grid details are written to a TOML file, and a one-band template GeoTIFF (`swb_grid_template.tif`) is written to the output directory. The remaining command-line utilities expect the TOML file and template to be present, and will return an error if they have not yet been created. In this example the TOML file is called `project_options.toml` and it looks like this:
 
 ```toml
 #project_options.toml
@@ -27,8 +46,8 @@ resolution = 30.0
 units = "m"
 
 [paths]
-input_dir = "data"
-output_dir = "output"
+input_dir = "E:\\...\\swb2_prep\\data"
+output_dir = "E:\\...\\swb2_prep\\examples\\south_manitou\\output"
 
 [aoi]
 bbox = []
@@ -52,7 +71,7 @@ xmax = 779790.0
 ymax = 2491800.0
 nx = 227
 ny = 227
-template_tif = "output\\swb_grid_template.tif"
+template_tif = "E:\\...\\swb2_prep\\examples\\south_manitou\\output\\swb_grid_template.tif"
 
 [provenance]
 generated_by = "define_swb_grid.py"
@@ -60,7 +79,11 @@ generated_on = "2026-05-22T18:50:53+00:00"
 version = "0.1.0"
 ```
 
-![swb project area](images\swb_project_area__south_manitou.png)
+Paths for `input_dir`, `output_dir` and `template_tif` are stored as absolute paths. `input_dir` is a record only; the other tools take their input files from `--input` and `--gpkg`.
+
+Running `swb2-prep-grid` again against an existing `project_options.toml` merges into it. Sections written by other tools are kept, and the run stops with an error if the new `[grid]` values conflict with the existing ones.
+
+![swb project area](images/swb_project_area__south_manitou.png)
 
 ### Step 2. Generate land use grid.
 
@@ -77,10 +100,9 @@ swb2-prep-landuse ^
   --prefix south_manitou
 ```
 
+`--exclude-codes` sets every cell with the listed codes to nodata. Here that is code 111 (open water), which removes Lake Michigan and also any inland water. The log reports how many cells each code affected.
 
-
-![land use grid](images\landuse_grid__south_manitou.png)
-
+![land use grid](images/landuse_grid__south_manitou.png)
 
 ### Step 3. Generate hydrologic soil group grid.
 
@@ -92,7 +114,66 @@ swb2-prep-hsg ^
   --output-dir "output" ^
   --dtype int16 ^
   --nodata -1  ^
+  --fill-nodata ^
   --prefix south_manitou
 ```
 
-![alt text](images\hydrologic_soil_group_grid__south_manitou.png)
+HSG codes follow the SWB2 documentation: A=1, B=2, C=3, D=4, A/D=5, B/D=6, C/D=7. Dual-class groups are kept as their own codes, so the SWB2 lookup tables need a column for each code that appears.
+
+Map units with a null or unrecognized HSG value become nodata. The log names each such map unit and its cell count. Two options handle them:
+
+* `--fill-nodata` fills nodata cells with the HSG of the nearest valid cell (after reprojection). `--fill-max-search-dist` limits the search distance in cells (default 250).
+* `--hsg-default CODE` assigns one code to those map units instead.
+
+![hydrologic soil group grid](images/hydrologic_soil_group_grid__south_manitou.png)
+
+### Step 4. Generate available water capacity grid.
+
+```batch
+swb2-prep-awc ^
+  --project-options "project_options.toml" ^
+  --input "..\..\data\mukey__south_manitou.tif" ^
+  --gpkg "..\..\data\gnatsgo__south_manitou.gpkg" ^
+  --output-dir "output" ^
+  --dtype float32 ^
+  --fill-nodata ^
+  --awc-floor 0.6 ^
+  --prefix south_manitou
+```
+
+AWC is computed in inches per foot from the gNATSGO `aws0150wta` column (150 cm depth), or from `aws0100wta` if that column is missing.
+
+* Map units with a null AWC become nodata, as in the HSG tool. `--fill-nodata` fills them by interpolation from nearby cells (after reprojection, up to `--fill-max-search-dist` cells). `--awc-default VALUE` assigns one AWC to those map units instead.
+* `--awc-floor` and `--awc-ceiling` limit valid values. Nodata cells are never changed. The log reports the distribution of AWC values before limiting, and how many cells each limit changes, with the mean and maximum change.
+* The floor value of 0.6 in the example is a placeholder, not a sourced number. A floor is useful because SWB2 does not run its Thornthwaite-Mather calculation when soil storage is near zero. Check the logged distribution before choosing a value.
+
+### Step 5. Generate D8 flow direction grid.
+
+```batch
+swb2-prep-d8 ^
+  --project-options "project_options.toml" ^
+  --input "..\..\data\hydrosheds_dem__south_manitou.tif" ^
+  --output-dir "output" ^
+  --dtype int16 ^
+  --nodata -9999 ^
+  --resampling bilinear ^
+  --prefix south_manitou
+```
+
+The DEM is resampled to the template grid first, then flow direction is computed with `pysheds` using the SWB2 D8 codes (1, 2, 4, 8, 16, 32, 64, 128). Flats are resolved by default. Cells for which no direction can be computed are written as nodata.
+
+## How SWB2 uses nodata values
+
+SWB2 ignores the `NODATA_value` line in the header of an Arc ASCII grid. A cell is inactive if any of these is true:
+
+* the land use value is less than 0
+* the hydrologic soil group is less than 1
+* the AWC is less than 0 (when an AWC grid is supplied)
+* the D8 flow direction is less than 0 (when a flow direction grid is supplied)
+
+For that reason, any negative nodata value works. The tools are designed so that the land use grid decides which cells are inactive (for example, open water such as Lake Michigan), while the HSG, AWC and D8 grids have a value in every cell the land use grid keeps. Check the logs and the grids after each run: a nodata cell in the HSG, AWC or D8 grid deactivates the cell in SWB2, even where the land use grid is valid.
+
+## Not yet implemented
+
+* `swb2-prep-control`: generation of an SWB2 control file.
+* Plotting of the output grids. The images above were made by hand.
