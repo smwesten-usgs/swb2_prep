@@ -26,7 +26,7 @@ import gc
 
 from swb2_prep.common.config import load_project_options
 from swb2_prep.common.io import ensure_dtype_and_nodata, write_geotiff_xr, write_arc_ascii
-from swb2_prep.common.log import setup_logging
+from swb2_prep.common.log import log_nodata_summary, setup_logging
 from swb2_prep.common.paths import build_output_filename
 
 RESAMPLING_METHODS = {
@@ -88,16 +88,23 @@ def main() -> None:
     # Align to template grid: CRS + extent + resolution in one call
     resampling = RESAMPLING_METHODS[args.resampling]
     lu_aligned = lu_da.rio.reproject_match(template, resampling=resampling)
+    log_nodata_summary(log, "Landuse after reprojection to template", lu_aligned.values, np.nan)
 
     # Replace excluded landuse codes with nodata (triggers SWB2 cell inactivation)
     if args.exclude_codes:
         arr = lu_aligned.values.copy()
         for code in args.exclude_codes:
+            cells_with_code = int((arr == code).sum())
+            if cells_with_code == 0:
+                log.warning(f"--exclude-codes: code {code} not found in aligned landuse grid.")
+            else:
+                log.info(f"Excluded landuse code {code}: {cells_with_code} cells set to nodata ({args.nodata}).")
             arr[arr == code] = args.nodata
         lu_aligned = lu_aligned.copy(data=arr)
 
     # Enforce dtype and nodata
     lu_typed = ensure_dtype_and_nodata(lu_aligned, dtype=args.dtype, nodata=args.nodata)
+    log_nodata_summary(log, "Landuse final output", lu_typed.values, args.nodata)
 
     # Build output filenames
     args.output_dir.mkdir(parents=True, exist_ok=True)

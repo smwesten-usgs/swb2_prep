@@ -34,7 +34,7 @@ from rasterio.warp import Resampling
 
 from swb2_prep.common.config import load_project_options
 from swb2_prep.common.io import ensure_dtype_and_nodata, write_geotiff_xr, write_arc_ascii
-from swb2_prep.common.log import setup_logging
+from swb2_prep.common.log import log_nodata_summary, setup_logging
 from swb2_prep.common.paths import build_output_filename
 
 # SWB2-compatible D8 dirmap: N, NE, E, SE, S, SW, W, NW
@@ -103,6 +103,7 @@ def main() -> None:
     resampling = RESAMPLING_METHODS[args.resampling]
     log.info(f"Reprojecting DEM to template grid ({args.resampling} resampling)...")
     dem_aligned = dem_da.rio.reproject_match(template, resampling=resampling)
+    log_nodata_summary(log, "DEM after reprojection to template", dem_aligned.values, np.nan)
 
     # Write aligned DEM to a temporary GeoTIFF for pysheds
     with tempfile.NamedTemporaryFile(suffix=".tif", delete=False) as tmp:
@@ -135,6 +136,8 @@ def main() -> None:
     valid_codes = set(DIRMAP)
     invalid_mask = ~np.isin(fdir_array, list(valid_codes))
     fdir_array[invalid_mask] = args.nodata
+    log_nodata_summary(log, "D8 flow direction (no valid direction from pysheds)",
+                       fdir_array, args.nodata)
     fdir_da = xr.DataArray(
         fdir_array,
         dims=dem_aligned.dims,

@@ -142,3 +142,21 @@ def test_missing_input_raster_errors(tmp_out: Path, example_dir: Path, tmp_path:
 
     rc, out, err = _run_cli(args)
     assert rc != 0, "CLI should fail when input raster is missing"
+
+
+def test_landuse_logs_nodata_summaries_and_excluded_codes(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """The log reports nodata counts and the cells set to nodata by --exclude-codes."""
+    args = [
+        "--input", (data_dir / "cdl__south_manitou.tif").as_posix(),
+        "--output-dir", tmp_out.as_posix(),
+        "--project-options", (example_dir / "project_options.toml").as_posix(),
+        "--exclude-codes", "111", "999",
+    ]
+
+    rc, out, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    assert "Landuse after reprojection to template" in err
+    assert "Excluded landuse code 111:" in err
+    assert "code 999 not found" in err
+    assert "Landuse final output" in err

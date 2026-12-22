@@ -298,3 +298,17 @@ def test_missing_input_raster_errors(example_dir: Path, tmp_path: Path):
         "--no-log",
     ])
     assert rc != 0
+
+
+def test_d8_logs_nodata_summaries(data_dir: Path, example_dir: Path, out_dir: Path):
+    """The log reports DEM nodata after reprojection and D8 nodata cells."""
+    rc, out, err = _run([
+        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--project-options", (example_dir / "project_options.toml").as_posix(),
+        "--output-dir", out_dir.as_posix(),
+        "--no-log",
+    ])
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    assert "DEM after reprojection to template" in err
+    assert "D8 flow direction (no valid direction from pysheds)" in err
