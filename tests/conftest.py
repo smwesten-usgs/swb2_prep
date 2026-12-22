@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from pathlib import Path
 from typing import Callable, Optional, Sequence
@@ -65,3 +66,26 @@ def make_muaggatt_gpkg(tmp_path: Path) -> MakeMuaggattGpkg:
         return gpkg_path
 
     return _make
+
+
+@pytest.fixture(scope="session")
+def conus_files() -> tuple[Path, Path]:
+    """Locate the full CONUS gNATSGO MUKEY raster and GeoPackage; skip if absent.
+
+    The folder is taken from the ``SWB2_PREP_GNATSGO_DIR`` environment variable
+    when it is set, otherwise from the repository's ``data`` folder. The folder
+    must hold ``muraster_30m.tif`` and a ``gNATSGO_*.gpkg`` GeoPackage (when
+    several match, the last in sorted order, i.e., the newest release, is used).
+    """
+    configured_dir = os.environ.get("SWB2_PREP_GNATSGO_DIR")
+    search_dir = Path(configured_dir) if configured_dir else Path(__file__).resolve().parents[1] / "data"
+
+    raster = search_dir / "muraster_30m.tif"
+    geopackages = sorted(search_dir.glob("gNATSGO_*.gpkg")) if search_dir.is_dir() else []
+    if not raster.exists() or not geopackages:
+        pytest.skip(
+            f"CONUS gNATSGO files (muraster_30m.tif and gNATSGO_*.gpkg) not found in {search_dir}; "
+            "set SWB2_PREP_GNATSGO_DIR to run the tests that use them"
+        )
+    return raster, geopackages[-1]
+

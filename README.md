@@ -19,7 +19,7 @@ The tools need `numpy`, `pandas`, `scipy`, `geopandas`, `shapely`, `pyproj`, `ra
 
 ## Data sources
 
-Soil data come from the USDA Natural Resources Conservation Service (NRCS) [Gridded National Soil Survey Geographic Database (gNATSGO)](https://www.nrcs.usda.gov/resources/data-and-reports/gridded-national-soil-survey-geographic-database-gnatsgo): a 30 m MUKEY raster (`muraster_30m.tif`) and a GeoPackage whose `muaggatt` table holds the soil attributes for each MUKEY. The tools have been tested with two releases, the February 2025 release (`gNATSGO_02_03_2025.gpkg`) and the October 2026 release (`gNATSGO_10_01_2026.gpkg`, the latest release at the time of writing). Both have the same layout, and the HSG grid made from either is identical for the South Manitou example.
+Soil data come from the USDA Natural Resources Conservation Service (NRCS) [Gridded National Soil Survey Geographic Database (gNATSGO)](https://www.nrcs.usda.gov/resources/data-and-reports/gridded-national-soil-survey-geographic-database-gnatsgo): a 30 m MUKEY raster (`muraster_30m.tif`) and a GeoPackage whose `muaggatt` table holds the soil attributes for each MUKEY. The example uses the October 2026 release (`gNATSGO_10_01_2026.gpkg`, the latest release at the time of writing). The tools were also run on the February 2025 release (`gNATSGO_02_03_2025.gpkg`), which has the same layout; the HSG grid for the South Manitou example is identical for the two releases, and the AWC grid differs in about 1.5% of cells.
 
 Land use comes from the USDA Cropland Data Layer (CDL), and the DEM for the flow direction grid from HydroSHEDS in the South Manitou example.
 
@@ -118,9 +118,9 @@ The full CONUS gNATSGO files are very large (about 2.7 GB for the MUKEY raster a
 ```batch
 swb2-prep-gnatsgo ^
   --project-options "project_options.toml" ^
-  --input "..\..\data\muraster_30m.tif" ^
-  --gpkg "..\..\data\gNATSGO_02_03_2025.gpkg" ^
-  --output-dir "output" ^
+  --input "D:\path\to\muraster_30m.tif" ^
+  --gpkg "D:\path\to\gNATSGO_10_01_2026.gpkg" ^
+  --output-dir "..\..\data" ^
   --prefix south_manitou
 ```
 

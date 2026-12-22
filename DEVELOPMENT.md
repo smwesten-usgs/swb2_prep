@@ -42,3 +42,17 @@ python -m pytest tests/ -v
 
 If your editor uses a Python interpreter setting (e.g., VS Code
 `python.defaultInterpreterPath`), point it at the py313 environment path above.
+
+### Tests that use the full CONUS gNATSGO files
+
+A few tests compare results from the full CONUS files with results from the small
+subset in `data/`. They need `muraster_30m.tif` and a `gNATSGO_*.gpkg` GeoPackage
+**from the same release as the subset in `data/`** (currently October 2026,
+`gNATSGO_10_01_2026`). Point the tests at the folder holding them with an
+environment variable; the tests are skipped when the files are not found.
+
+```powershell
+$env:SWB2_PREP_GNATSGO_DIR = "<gnatsgo-folder>"
+<py313-python> -m pytest tests/ -v
+```
+

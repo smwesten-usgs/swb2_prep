@@ -224,17 +224,13 @@ def test_subset_missing_project_options_errors(tmp_path: Path, mukey_raster: Pat
 
 # ---------- CLI (real CONUS data) ----------
 
-def test_subset_from_conus_files_gives_same_hsg_lookup(tmp_path: Path):
+def test_subset_from_conus_files_gives_same_hsg_lookup(tmp_path: Path, conus_files: tuple[Path, Path]):
     """A subset made from the CONUS files holds exactly the window's MUKEYs, with the CONUS values."""
-    project_root = Path(__file__).resolve().parents[1]
-    data_dir = project_root / "data"
-    example_dir = project_root / "examples" / "south_manitou"
-    conus_raster = data_dir / "muraster_30m.tif"
-    conus_gpkg = data_dir / "gNATSGO_02_03_2025.gpkg"
+    conus_raster, conus_gpkg = conus_files
+    example_dir = Path(__file__).resolve().parents[1] / "examples" / "south_manitou"
     options = example_dir / "project_options.toml"
-    if not (conus_raster.exists() and conus_gpkg.exists() and options.exists()
-            and (example_dir / "output" / "swb_grid_template.tif").exists()):
-        pytest.skip("CONUS gNATSGO files or the example grid template are not present")
+    if not (options.exists() and (example_dir / "output" / "swb_grid_template.tif").exists()):
+        pytest.skip("The example grid template is not present (run swb2-prep-grid first)")
 
     out_dir = tmp_path / "out"
     rc, _, err = _run_cli(["--input", conus_raster.as_posix(), "--gpkg", conus_gpkg.as_posix(),

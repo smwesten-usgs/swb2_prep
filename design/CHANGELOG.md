@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased -- move example data to the October 2026 gNATSGO release
+
+### Changed
+- `data/mukey__south_manitou.tif` and `data/gnatsgo__south_manitou.gpkg` are now subsets of the October 2026 release (`gNATSGO_10_01_2026`), made with `swb2-prep-gnatsgo`. The HSG grid is unchanged; about 1.5% of AWC cells differ from the February 2025 release.
+- Tests that use the full CONUS files find them through the `SWB2_PREP_GNATSGO_DIR` environment variable (falling back to `data/`) via a shared `conus_files` fixture in `tests/conftest.py`; see `DEVELOPMENT.md`.
+- README and `subset_gnatsgo_cli.cmd` describe the October 2026 release; the subset is written to `data/`.
+
+### Removed
+- `data/expected_results/awc__south_manitou.tif` and `hsg__south_manitou.tif`: they were on an older, different grid (221 x 224 cells) made by the retired windowed extraction scripts, and no test used them. `d8_flow_direction__south_manitou.tif` stays (independent TauDEM/QGIS reference used by a test).
+
 ## Unreleased -- swb2-prep-gnatsgo
 
 ### Added

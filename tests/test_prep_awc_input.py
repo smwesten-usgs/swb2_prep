@@ -433,16 +433,6 @@ def test_awc_logs_value_distribution_and_truncation_amounts(tmp_out: Path, data_
     assert "max change" in err
 
 
-@pytest.fixture(scope="session")
-def conus_files(data_dir: Path) -> tuple[Path, Path]:
-    """Locate the full CONUS gNATSGO MUKEY raster and GeoPackage; skip if absent."""
-    raster = data_dir / "muraster_30m.tif"
-    gpkg = data_dir / "gNATSGO_02_03_2025.gpkg"
-    if not raster.exists() or not gpkg.exists():
-        pytest.skip("CONUS gNATSGO files (muraster_30m.tif, gNATSGO_02_03_2025.gpkg) not present")
-    return raster, gpkg
-
-
 def test_awc_from_conus_files_matches_subset_files(
     tmp_out: Path, data_dir: Path, example_dir: Path, conus_files: tuple[Path, Path]
 ):
