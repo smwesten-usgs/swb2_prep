@@ -1,0 +1,17 @@
+# Normalize line endings: store LF in the repository.
+* text=auto
+
+# Windows batch files need CRLF in the working tree.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary data
+*.tif binary
+*.tiff binary
+*.gpkg binary
+*.png binary
+*.shp binary
+*.shx binary
+*.dbf binary
+*.sbn binary
+*.sbx binary

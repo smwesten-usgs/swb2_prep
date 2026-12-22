@@ -205,3 +205,12 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Large raw gNATSGO/muraster source data and derived DEM clips (not committed)
+data/gNATSGO_*.gpkg
+data/muraster_30m.*
+data/*.aux.xml
+data/*__clipped_to_project_grid.tif
+
+# Kiro IDE files
+.kiro/
