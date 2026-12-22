@@ -150,6 +150,7 @@ def test_subset_writes_window_and_matching_muaggatt_rows(
 
     assert "MUKEY window: 5 rows x 6 columns, 30 distinct MUKEYs." in err
     assert "(100.0%)" in err
+    assert "excepthook" not in err  # no error messages at interpreter shutdown
 
 
 def test_subset_can_be_used_by_soil_lookup(

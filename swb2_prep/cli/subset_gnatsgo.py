@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import gc
 from pathlib import Path
 from typing import Tuple
 
@@ -127,7 +128,10 @@ def main() -> None:
     write_muaggatt_subset(muaggatt_subset, gpkg_path)
     log.info(f"Wrote: {gpkg_path} ({len(muaggatt_subset)} muaggatt rows)")
 
-    template.close()
+    # Cleanup to avoid shutdown errors
+    template.close(); mukey_da.close()
+    del template; del mukey_da
+    gc.collect()
 
 
 if __name__ == "__main__":
