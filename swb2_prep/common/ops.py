@@ -12,6 +12,8 @@ attached via the rioxarray accessor (``.rio``).
 from __future__ import annotations
 
 from typing import Iterable
+import numpy as np
+from scipy import ndimage
 import xarray as xr
 import geopandas as gpd
 from swb2_prep.common.utils import crs_equal
@@ -73,4 +75,47 @@ def clip_raster_to_polygon_xr(
     )
     return clipped
 
+def fill_nodata_nearest(
+    array: np.ndarray,
+    nodata_value: float,
+    max_search_distance: int | None = None,
+) -> np.ndarray:
+    """Fill nodata cells with the value of the nearest valid cell.
 
+    Intended for categorical grids (e.g., hydrologic soil group codes) where
+    interpolating between neighboring values would produce meaningless numbers.
+    Continuous grids should use an interpolating fill instead.
+
+    Args:
+        array: 2-D array containing valid values and ``nodata_value`` cells.
+        nodata_value: Value that marks cells to be filled.
+        max_search_distance: Maximum distance, in cells, to the nearest valid
+            cell. Nodata cells farther away than this remain nodata. ``None``
+            means no limit.
+
+    Returns:
+        A new array with the same shape and dtype as ``array``. The input array
+        is not modified. If the array contains no valid cells, an unchanged
+        copy is returned.
+    """
+    filled_array = array.copy()
+    is_nodata = array == nodata_value
+
+    if not is_nodata.any() or is_nodata.all():
+        return filled_array
+
+    # For every cell, distance to the nearest valid (non-nodata) cell and the
+    # row/column indices of that valid cell.
+    distance_to_valid, nearest_indices = ndimage.distance_transform_edt(
+        is_nodata, return_indices=True
+    )
+    nearest_row_indices, nearest_column_indices = nearest_indices
+
+    cells_to_fill = is_nodata
+    if max_search_distance is not None:
+        cells_to_fill = is_nodata & (distance_to_valid <= max_search_distance)
+
+    filled_array[cells_to_fill] = array[
+        nearest_row_indices[cells_to_fill], nearest_column_indices[cells_to_fill]
+    ]
+    return filled_array

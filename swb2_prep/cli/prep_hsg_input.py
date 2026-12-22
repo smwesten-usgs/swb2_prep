@@ -28,9 +28,14 @@ import gc
 
 from swb2_prep.common.config import load_project_options
 from swb2_prep.common.io import ensure_dtype_and_nodata, write_geotiff_xr, write_arc_ascii
-from swb2_prep.common.log import setup_logging
+from swb2_prep.common.log import log_nodata_summary, setup_logging
+from swb2_prep.common.ops import fill_nodata_nearest
 from swb2_prep.common.paths import build_output_filename
-from swb2_prep.common.soil import read_hsg_lookup, reclassify_mukey_to_hsg
+from swb2_prep.common.soil import (
+    list_unmapped_hsg_units,
+    read_hsg_lookup,
+    reclassify_mukey_to_hsg,
+)
 
 RESAMPLING_METHODS = {
     "nearest": Resampling.nearest,
@@ -64,6 +69,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--resampling", type=str, choices=list(RESAMPLING_METHODS.keys()),
                         default="nearest",
                         help="Resampling method (default: nearest).")
+    parser.add_argument("--hsg-default", dest="hsg_default", type=int, default=None,
+                        help="HSG code assigned to map units whose HSG is null or unrecognized "
+                             "(default: none; those cells become nodata).")
+    parser.add_argument("--fill-nodata", dest="fill_nodata", action="store_true",
+                        default=False,
+                        help="Fill nodata holes in HSG grid with the nearest valid cell after reprojection.")
+    parser.add_argument("--fill-max-search-dist", dest="fill_max_search_dist", type=int,
+                        default=250,
+                        help="Max search distance in pixels for fill (default: 250).")
     parser.add_argument("--no-log", dest="no_log", action="store_true", default=False,
                         help="Suppress logging to file.")
     return parser.parse_args()
@@ -89,11 +103,33 @@ def main() -> None:
     mukey_da = rxr.open_rasterio(args.input, masked=False).squeeze("band", drop=True)
 
     # Build MUKEY -> HSG lookup from GeoPackage
-    lookup = read_hsg_lookup(args.gpkg)
+    lookup = read_hsg_lookup(args.gpkg, default_code=args.hsg_default)
+    mukey_array = mukey_da.values
+
+    # Report map units with a null or unrecognized HSG value that appear in the raster
+    unmapped_units = list_unmapped_hsg_units(args.gpkg)
+    unmapped_cell_total = 0
+    for _, unit in unmapped_units.iterrows():
+        cell_count = int((mukey_array == unit["MUKEY"]).sum())
+        if cell_count == 0:
+            continue
+        unmapped_cell_total += cell_count
+        log.warning(
+            f"MUKEY {unit['MUKEY']} ({unit.get('musym', '?')}: {unit.get('muname', '?')}) has "
+            f"null/unrecognized HSG value {unit['hsg_raw']!r}; {cell_count} source cells"
+        )
+    if unmapped_cell_total > 0:
+        if args.hsg_default is None:
+            log.warning(f"{unmapped_cell_total} source cells set to nodata ({args.nodata}); "
+                        "use --fill-nodata to fill them or --hsg-default to assign a code.")
+        else:
+            log.warning(f"{unmapped_cell_total} source cells assigned HSG code "
+                        f"{args.hsg_default} (--hsg-default).")
 
     # Reclassify MUKEY values to HSG codes
-    mukey_array = mukey_da.values
     hsg_array = reclassify_mukey_to_hsg(mukey_array, lookup, nodata_value=args.nodata)
+    log_nodata_summary(log, "HSG after MUKEY reclassification (source grid)", hsg_array, args.nodata)
+
 
     # Wrap result as xarray DataArray preserving spatial metadata
     hsg_da = xr.DataArray(
@@ -109,7 +145,25 @@ def main() -> None:
     resampling = RESAMPLING_METHODS[args.resampling]
     hsg_aligned = hsg_da.rio.reproject_match(template, resampling=resampling, nodata=args.nodata)
 
-    # Enforce dtype and nodata
+    # Optionally fill nodata holes AFTER reprojection so that nodata introduced
+    # by reproject_match (cells outside the source extent) is also filled. The
+    # fill uses the nearest valid cell; interpolation is not meaningful for
+    # categorical HSG codes.
+    nodata_cells_before_fill = log_nodata_summary(
+        log, "HSG after reprojection to template", hsg_aligned.values, args.nodata
+    )
+    if args.fill_nodata:
+        filled_array = fill_nodata_nearest(
+            hsg_aligned.values,
+            nodata_value=args.nodata,
+            max_search_distance=args.fill_max_search_dist,
+        )
+        hsg_aligned = hsg_aligned.copy(data=filled_array)
+        nodata_cells_after_fill = log_nodata_summary(
+            log, "HSG after nearest-neighbor fill", hsg_aligned.values, args.nodata
+        )
+        log.info(f"Filled {nodata_cells_before_fill - nodata_cells_after_fill} cells "
+                 f"(max search distance {args.fill_max_search_dist} cells).")    # Enforce dtype and nodata
     hsg_typed = ensure_dtype_and_nodata(hsg_aligned, dtype=args.dtype, nodata=args.nodata)
 
     # Build output filenames

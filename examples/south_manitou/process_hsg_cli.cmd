@@ -15,6 +15,7 @@ set OUTPUT_DIR=output
   --output-dir "%OUTPUT_DIR%" ^
   --dtype int16 ^
   --nodata -1 ^
+  --fill-nodata ^
   --prefix south_manitou
 
 if errorlevel 1 (

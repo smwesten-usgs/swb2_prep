@@ -336,3 +336,99 @@ def test_missing_gpkg_errors(tmp_out: Path, data_dir: Path, example_dir: Path, t
 
     rc, out, err = _run_cli(args)
     assert rc != 0, "CLI should fail when GeoPackage is missing"
+
+
+def test_awc_floor_leaves_nodata_cells_alone(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """Without --fill-nodata, --awc-floor must not turn nodata cells into valid values.
+
+    Expected outcome:
+        - CLI exits with return code 0.
+        - The output still contains nodata cells.
+        - Every valid (non-nodata) cell is at or above the floor.
+        - The log reports the number of valid cells changed.
+    """
+    args = _base_args(data_dir, example_dir, tmp_out) + ["--awc-floor", "0.6"]
+
+    rc, out, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    with rasterio.open(next(tmp_out.glob("*.tif"))) as ds:
+        values = ds.read(1)
+        nodata = ds.nodata
+    is_nodata = values == nodata
+    assert is_nodata.any()
+    assert values[~is_nodata].min() >= 0.6 - 1e-6
+    assert "valid cells changed" in err
+    assert "nodata cells were replaced" not in err
+
+
+def test_awc_fill_and_floor_leave_no_nodata(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """--fill-nodata fills gaps (including the edge strip created by reprojection).
+
+    Expected outcome:
+        - No nodata cells remain.
+        - The log reports the fill, with a count after reprojection.
+    """
+    args = _base_args(data_dir, example_dir, tmp_out) + ["--fill-nodata", "--awc-floor", "0.6"]
+
+    rc, out, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    with rasterio.open(next(tmp_out.glob("*.tif"))) as ds:
+        values = ds.read(1)
+        nodata = ds.nodata
+    assert not (values == nodata).any()
+    assert values.min() >= 0.6 - 1e-6
+    assert "AWC after reprojection to template" in err
+    assert "AWC after fill" in err
+    assert "Filled " in err
+
+
+def test_awc_ceiling_leaves_nodata_cells_alone(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """--awc-ceiling lowers only valid cells and the log reports how many."""
+    args = _base_args(data_dir, example_dir, tmp_out) + ["--awc-ceiling", "1.0"]
+
+    rc, out, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    with rasterio.open(next(tmp_out.glob("*.tif"))) as ds:
+        values = ds.read(1)
+        nodata = ds.nodata
+    assert values.max() <= 1.0 + 1e-6
+    assert (values == nodata).any()
+    assert "valid cells changed" in err
+
+
+def test_awc_null_map_units_logged_and_set_to_nodata(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """Map units with a null AWC are reported and become nodata by default."""
+    rc, out, err = _run_cli(_base_args(data_dir, example_dir, tmp_out))
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    assert "Dune land" in err
+    assert "null AWC value" in err
+    assert "set to nodata" in err
+
+
+def test_awc_default_option_assigns_value_to_null_map_units(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """--awc-default assigns the value and the log says so."""
+    args = _base_args(data_dir, example_dir, tmp_out) + ["--awc-default", "0.6"]
+
+    rc, out, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    assert "assigned AWC 0.6" in err
+    assert "set to nodata" not in err
+
+
+def test_awc_logs_value_distribution_and_truncation_amounts(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """The log reports the AWC distribution and how much a floor changes the data."""
+    args = _base_args(data_dir, example_dir, tmp_out) + ["--fill-nodata", "--awc-floor", "0.6"]
+
+    rc, out, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    assert "AWC before floor/ceiling (in/ft)" in err
+    assert "p50=" in err
+    assert "mean change" in err
+    assert "max change" in err
+

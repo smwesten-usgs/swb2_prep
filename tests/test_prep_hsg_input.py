@@ -320,3 +320,78 @@ def test_missing_gpkg_errors(tmp_out: Path, data_dir: Path, example_dir: Path, t
 
     rc, out, err = _run_cli(args)
     assert rc != 0, "CLI should fail when GeoPackage is missing"
+
+
+def test_hsg_fill_nodata_removes_nodata_cells(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """HSG preprocessing with --fill-nodata leaves no nodata cells.
+
+    Summary:
+        Runs the CLI twice, without and with --fill-nodata, and compares the
+        number of nodata cells.
+
+    Expected outcome:
+        - Both runs exit with return code 0.
+        - The unfilled grid contains nodata cells.
+        - The filled grid contains none, and only HSG codes already present in
+          the unfilled grid (nearest-neighbor fill invents no new codes).
+    """
+    out_unfilled = tmp_out / "unfilled"
+    out_filled = tmp_out / "filled"
+    out_unfilled.mkdir()
+    out_filled.mkdir()
+
+    rc, _, err = _run_cli(_base_args(data_dir, example_dir, out_unfilled))
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+    rc, _, err = _run_cli(_base_args(data_dir, example_dir, out_filled) + ["--fill-nodata"])
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    with rasterio.open(next(out_unfilled.glob("*.tif"))) as ds:
+        unfilled = ds.read(1)
+        nodata = ds.nodata
+    with rasterio.open(next(out_filled.glob("*.tif"))) as ds:
+        filled = ds.read(1)
+
+    assert (unfilled == nodata).any()
+    assert not (filled == nodata).any()
+    assert set(np.unique(filled)) <= set(np.unique(unfilled[unfilled != nodata]))
+
+
+def test_hsg_fill_max_search_dist_limits_fill(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """A very small --fill-max-search-dist leaves some nodata cells unfilled."""
+    args = _base_args(data_dir, example_dir, tmp_out) + [
+        "--fill-nodata", "--fill-max-search-dist", "1",
+    ]
+
+    rc, _, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    with rasterio.open(next(tmp_out.glob("*.tif"))) as ds:
+        assert (ds.read(1) == ds.nodata).any()
+
+
+def test_hsg_unmapped_map_units_logged_and_set_to_nodata(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """Map units with a null HSG are reported and become nodata by default.
+
+    Expected outcome:
+        - CLI exits with return code 0.
+        - The log names an unmapped map unit (Dune land) and says the cells were set to nodata.
+        - The output contains nodata cells.
+    """
+    rc, _, err = _run_cli(_base_args(data_dir, example_dir, tmp_out))
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    assert "Dune land" in err
+    assert "set to nodata" in err
+    with rasterio.open(next(tmp_out.glob("*.tif"))) as ds:
+        assert (ds.read(1) == ds.nodata).any()
+
+
+def test_hsg_default_option_assigns_code_to_unmapped_units(tmp_out: Path, data_dir: Path, example_dir: Path):
+    """--hsg-default assigns the given code and the log says so."""
+    args = _base_args(data_dir, example_dir, tmp_out) + ["--hsg-default", "1"]
+
+    rc, _, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    assert "assigned HSG code 1" in err
+    assert "set to nodata" not in err
