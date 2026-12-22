@@ -213,11 +213,6 @@ def main() -> None:
         "nx": nx, "ny": ny,
     }
 
-    # Write template GeoTIFF
-    template_path = write_grid_template_tif(args.output_dir.resolve(), grid)
-    grid["template_tif"] = str(template_path.resolve())
-    log.info(f"Wrote grid template: {template_path}")
-
     # Load existing TOML if present, and check for [grid] conflicts
     existing_opts = {}
     if args.project_options.exists():
@@ -234,6 +229,14 @@ def main() -> None:
                 raise ValueError(msg)
 
         log.info(f"Merging into existing: {args.project_options}")
+
+    # Write template GeoTIFF only after the conflict check passes, so a failed run
+    # cannot overwrite the template that an existing project_options.toml points to.
+    # (template_tif is a location, not part of the grid definition, so it is not
+    # compared with the existing value; the merge replaces it.)
+    template_path = write_grid_template_tif(args.output_dir.resolve(), grid)
+    grid["template_tif"] = str(template_path.resolve())
+    log.info(f"Wrote grid template: {template_path}")
 
     # Build new sections
     new_opts = {

@@ -427,6 +427,58 @@ class TestErrors:
         assert rc != 0
         assert "conflict" in err.lower()
 
+    def test_merge_relative_template_path_is_not_a_conflict(self, data_dir: Path, tmp_path: Path, out_dir: Path):
+        """An existing relative template_tif must not conflict with the new absolute path.
+
+        Purpose: Older project_options.toml files store template_tif as a relative
+        path. Re-running with the same grid must succeed.
+
+        Expected outcome:
+        - Exit code 0 on the re-run.
+        - template_tif in the rewritten TOML is an absolute path.
+        """
+        toml_path = tmp_path / "project_options.toml"
+        args = [
+            "--polygon", (data_dir / "aoi.shp").as_posix(),
+            "--epsg", "EPSG:5070",
+            "--resolution", "30",
+            "--project-options", toml_path.as_posix(),
+            "--output-dir", out_dir.as_posix(),
+        ]
+        rc, _, err = _run(args)
+        assert rc == 0, f"First run failed: {err}"
+
+        # Simulate a TOML written by an older version: relative template path
+        text = toml_path.read_text(encoding="utf-8")
+        old_line = [l for l in text.splitlines() if l.startswith("template_tif")][0]
+        toml_path.write_text(
+            text.replace(old_line, 'template_tif = "output\\\\swb_grid_template.tif"'),
+            encoding="utf-8",
+        )
+
+        rc, _, err = _run(args)
+        assert rc == 0, f"Re-run failed: {err}"
+        with toml_path.open("rb") as f:
+            assert Path(tomllib.load(f)["grid"]["template_tif"]).is_absolute()
+
+    def test_conflict_does_not_overwrite_existing_template(self, data_dir: Path, tmp_path: Path, out_dir: Path):
+        """A run that fails the conflict check must leave the existing template untouched."""
+        toml_path = tmp_path / "project_options.toml"
+        base_args = [
+            "--polygon", (data_dir / "aoi.shp").as_posix(),
+            "--epsg", "EPSG:5070",
+            "--project-options", toml_path.as_posix(),
+            "--output-dir", out_dir.as_posix(),
+        ]
+        rc, _, err = _run(base_args + ["--resolution", "30"])
+        assert rc == 0, f"First run failed: {err}"
+        template_path = out_dir / "swb_grid_template.tif"
+        original_bytes = template_path.read_bytes()
+
+        rc, _, err = _run(base_args + ["--resolution", "100"])
+        assert rc != 0
+
+        assert template_path.read_bytes() == original_bytes
     def test_both_epsg_and_proj4(self, data_dir: Path, tmp_path: Path, out_dir: Path):
         """Provide both --epsg and --proj4 simultaneously.
 
