@@ -17,6 +17,12 @@ Every tool writes a GeoTIFF and an Arc ASCII grid (`.asc` with `.prj`). All grid
 
 The tools need `numpy`, `pandas`, `scipy`, `geopandas`, `shapely`, `pyproj`, `rasterio`, `xarray`, `rioxarray`, `pysheds`, `toml` and `pyarrow` (plus `tomli` before Python 3.11). A conda/mamba environment is the easiest way to get the geospatial libraries. See `DEVELOPMENT.md` for notes on running the tests.
 
+## Data sources
+
+Soil data come from the USDA Natural Resources Conservation Service (NRCS) [Gridded National Soil Survey Geographic Database (gNATSGO)](https://www.nrcs.usda.gov/resources/data-and-reports/gridded-national-soil-survey-geographic-database-gnatsgo): a 30 m MUKEY raster (`muraster_30m.tif`) and a GeoPackage whose `muaggatt` table holds the soil attributes for each MUKEY. The tools have been tested with two releases, the February 2025 release (`gNATSGO_02_03_2025.gpkg`) and the October 2026 release (`gNATSGO_10_01_2026.gpkg`, the latest release at the time of writing). Both have the same layout, and the HSG grid made from either is identical for the South Manitou example.
+
+Land use comes from the USDA Cropland Data Layer (CDL), and the DEM for the flow direction grid from HydroSHEDS in the South Manitou example.
+
 ## Running the examples
 
 _The following examples assume that the command-line programs are run from inside the `swb2_prep\examples\south_manitou` directory. Each step has a matching `.cmd` file in that directory._
