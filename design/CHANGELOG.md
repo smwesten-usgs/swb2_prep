@@ -1,102 +1,38 @@
 # Changelog
 
-## Unreleased -- README: using your own copy of gNATSGO
+## 2026-12-22 - No silent defaults for soils, nodata logging, gNATSGO tools
+
+Summary: soil grids no longer hide missing data behind default values; every
+output CLI reports what it did to the data; the full CONUS gNATSGO files can be
+used directly, and `swb2-prep-gnatsgo` writes a small subset for a project.
 
 ### Added
-- README section on obtaining gNATSGO, which files to use (GeoPackage and the regional MUKEY raster), and how to point the tools at them.
-
-## Unreleased -- move example data to the October 2026 gNATSGO release
+- `swb2-prep-gnatsgo` (`cli/subset_gnatsgo.py`): reads the part of a MUKEY raster that covers the grid template and the matching `muaggatt` rows from a gNATSGO GeoPackage; writes `mukey__<prefix>.tif` and `gnatsgo__<prefix>.gpkg` (MUKEY in an ordinary `mukey` column). Same options as the other CLIs; logs the window, MUKEY coverage and files written. Replaces the Windows batch/GDAL command-line workflow.
+- `common/gnatsgo.py`: `read_mukey_window()`, `read_mukey_window_for_template()`, `mukey_window_to_dataarray()`, `unique_mukeys()`, `read_muaggatt()` (MUKEY from a `mukey` column, else the feature ID), `check_mukey_coverage()`, `report_mukey_coverage()`, `write_muaggatt_subset()`.
+- `swb2-prep-hsg`: `--fill-nodata` (nearest valid cell, after reprojection), `--fill-max-search-dist` (default 250), `--hsg-default`.
+- `swb2-prep-awc`: `--awc-default`; logs the AWC distribution and, for each `--awc-floor`/`--awc-ceiling`, how many valid cells change with the mean and max change.
+- `common/ops.py`: `fill_nodata_nearest()` for categorical grids. `scipy` added to dependencies.
+- `common/log.py`: `log_nodata_summary()`, `count_nodata_cells()` (NaN counts as nodata), `log_value_distribution()`, and a 70-character `-` separator line at the start of each CLI run (console and `swb2_prep.log`).
+- Landuse, HSG, AWC and D8 log nodata counts at each stage; landuse also logs cells set to nodata per `--exclude-codes` code and warns when a code is absent.
+- README: tool table, steps for all five tools, how SWB2 uses nodata values, data sources, and how to obtain and point the tools at a local copy of gNATSGO. `.gitattributes` (LF in the repository, CRLF for `.cmd`/`.bat`).
+- Tests: `test_gnatsgo.py`, `test_soil.py`, `test_log.py`, `test_subset_gnatsgo.py`, shared `tests/conftest.py`, and logging/fill/default tests for each CLI.
 
 ### Changed
-- `data/mukey__south_manitou.tif` and `data/gnatsgo__south_manitou.gpkg` are now subsets of the October 2026 release (`gNATSGO_10_01_2026`), made with `swb2-prep-gnatsgo`. The HSG grid is unchanged; about 1.5% of AWC cells differ from the February 2025 release.
-- Tests that use the full CONUS files find them through the `SWB2_PREP_GNATSGO_DIR` environment variable (falling back to `data/`) via a shared `conus_files` fixture in `tests/conftest.py`; see `DEVELOPMENT.md`.
-- README and `subset_gnatsgo_cli.cmd` describe the October 2026 release; the subset is written to `data/`.
-
-### Removed
-- `data/expected_results/awc__south_manitou.tif` and `hsg__south_manitou.tif`: they were on an older, different grid (221 x 224 cells) made by the retired windowed extraction scripts, and no test used them. `d8_flow_direction__south_manitou.tif` stays (independent TauDEM/QGIS reference used by a test).
-
-## Unreleased -- swb2-prep-gnatsgo
-
-### Added
-- `swb2-prep-gnatsgo` (`swb2_prep/cli/subset_gnatsgo.py`): reads the part of a MUKEY raster that covers the grid template and the matching `muaggatt` rows from a gNATSGO GeoPackage, and writes `mukey__<prefix>.tif` and `gnatsgo__<prefix>.gpkg`. Same options as the other CLIs (`--project-options`, `--output-dir`, `--prefix`, `--compress`, `--no-log`); logs the window, MUKEY coverage and files written. Replaces the Windows batch/GDAL command-line workflow.
-- `write_muaggatt_subset()` in `common/gnatsgo.py`: writes the table with the MUKEY in an ordinary `mukey` column (no `FID=MUKEY`).
-- `examples/south_manitou/subset_gnatsgo_cli.cmd`, README section, `tests/test_subset_gnatsgo.py`.
-
-## Unreleased -- HSG/AWC read a window of the MUKEY raster
-
-### Changed
-- `swb2-prep-hsg` and `swb2-prep-awc` read only the part of `--input` that covers the grid template (via `read_mukey_window_for_template()`), so the full CONUS MUKEY raster and GeoPackage can be used directly. The soil lookups are limited to the MUKEYs in the window.
-- Both log the MUKEY window size, the number of distinct MUKEYs, how many were found in `muaggatt`, and a warning listing any that are missing.
-- `--input` now raises a clear error when the raster does not overlap the template.
-
-### Added
-- `mukey_window_to_dataarray()` and `report_mukey_coverage()` in `common/gnatsgo.py`.
-- Tests: CONUS-direct output matches subset-file output (skipped when the CONUS files are absent); non-overlapping raster errors.
-
-## Unreleased -- gNATSGO helpers (common/gnatsgo.py)
-
-### Added
-- `swb2_prep/common/gnatsgo.py`: `read_mukey_window()` (reads only the part of a MUKEY raster that covers a bounding box, converting the bounds to the raster CRS, padding and clipping to the raster), `unique_mukeys()`, `read_muaggatt()` and `check_mukey_coverage()` (raises if no raster MUKEY is in the table).
-- `read_muaggatt()` takes the MUKEY from a `mukey` attribute column when present (CONUS gNATSGO layout) and from the feature ID otherwise (subset layout).
-- `tests/test_gnatsgo.py` and a shared `tests/conftest.py` factory for small muaggatt GeoPackages.
-
-### Changed
-- `soil.py` reads `muaggatt` through `read_muaggatt()`. The lookup and unmapped-unit functions accept an optional `mukeys` filter.
-
-## Unreleased -- run separator in logs
-
-### Added
-- `setup_logging()` writes a 70-character `-` line (`RUN_SEPARATOR`) at the start of each CLI run, to the console and `swb2_prep.log`.
-
-## Unreleased -- swb2-prep-awc: distribution and truncation logging
-
-### Added
-- `log_value_distribution()` in `common/log.py`: min, percentiles, max and mean of valid cells.
-- `swb2-prep-awc` logs the AWC distribution before any floor/ceiling, and for each limit: cells changed (count and percent of valid cells) with mean and max change.
-- Example `process_awc_cli.cmd` documents the floor rationale and `--awc-default`.
-
-## Unreleased -- swb2-prep-awc: null AWC is no longer silently 0.0
-
-### Changed
-- `soil.py`: `read_awc_lookup()` no longer fills null AWC with 0.0. Map units with a null AWC are left out of the lookup, so they become nodata (and are filled with `--fill-nodata`). New optional `default_value` argument; new `list_unmapped_awc_units()`.
-- `swb2-prep-awc`: new `--awc-default` option (counterpart of `--hsg-default`); logs a warning per affected map unit with its cell count.
-- Tests: AWC cases added to `tests/test_soil.py`; two CLI tests.
-
-## Unreleased -- swb2-prep-awc: floor/ceiling skip nodata; fill after reprojection
-
-### Changed
-- `--awc-floor` and `--awc-ceiling` now adjust only valid cells. Before, a nodata value below the floor (-1) was raised to the floor, which silently removed every nodata cell.
-- `--fill-nodata` now fills after reprojection (as `swb2-prep-hsg` does), so cells outside the source extent are filled too. It still uses `rasterio.fill.fillnodata` (interpolation), which suits continuous AWC. The source-resolution fill was removed.
-- Log: removed the 'nodata cells replaced by floor' warning (can no longer happen).
-- Tests: floor/ceiling leave nodata alone; fill plus floor leaves no nodata cells.
-## Unreleased -- swb2-prep-grid: false conflict on template_tif
+- `soil.py`: removed the silent defaults. A null or unrecognized HSG value is no longer assigned A (code 1) and a null AWC is no longer set to 0.0; both become nodata unless `--hsg-default`/`--awc-default` is given. HSG strings are stripped and upper-cased before matching. The lookup functions accept an optional `mukeys` filter and read `muaggatt` through `read_muaggatt()`.
+- `swb2-prep-hsg` and `swb2-prep-awc` read only the part of `--input` that covers the grid template, so the full CONUS MUKEY raster and GeoPackage work directly. They log the window, how many MUKEYs were found in `muaggatt`, and a warning for any that are missing; a raster that does not overlap the template fails with a clear message.
+- `swb2-prep-awc`: `--awc-floor` and `--awc-ceiling` adjust only valid cells (before, a nodata value below the floor was raised to the floor, which silently removed every nodata cell). `--fill-nodata` now fills after reprojection, as HSG does, so cells outside the source extent are filled; it still interpolates (`rasterio.fill.fillnodata`).
+- Example data (`data/mukey__south_manitou.tif`, `data/gnatsgo__south_manitou.gpkg`) are subsets of the October 2026 gNATSGO release (`gNATSGO_10_01_2026`). The HSG grid is unchanged; about 1.5% of AWC cells differ from the February 2025 release.
+- Tests that use the full CONUS files find them through the `SWB2_PREP_GNATSGO_DIR` environment variable (fallback `data/`); see `DEVELOPMENT.md`. `.kiro/` and the large raw gNATSGO/muraster files are git-ignored.
 
 ### Fixed
-- `define_swb_grid.py`: re-running against a `project_options.toml` written before the absolute-path change (relative `template_tif`) raised a false [grid] conflict. `template_tif` is a location, not part of the grid definition, so it is no longer compared; the merge replaces it.
-- The template GeoTIFF is now written after the conflict check. Before, a run that failed the check had already overwritten the template.
-- Tests: `test_merge_relative_template_path_is_not_a_conflict`, `test_conflict_does_not_overwrite_existing_template`.
+- `swb2-prep-grid`: re-running against a `project_options.toml` with a relative `template_tif` raised a false [grid] conflict; `template_tif` is a location, not part of the grid definition, and is no longer compared. The template GeoTIFF is now written after the conflict check (a failed check used to overwrite it).
+- `swb2-prep-gnatsgo`: releases file handles before exit, which removes an `Error in sys.excepthook` message at shutdown.
+- `process_awc_cli.cmd`: `::@echo off` (a comment) is now `@echo off`.
 
-## Unreleased -- swb2-prep-hsg: --fill-nodata
-
-### Added
-- `fill_nodata_nearest()` in `swb2_prep/common/ops.py`: nearest-valid-cell fill for categorical grids, with optional max search distance.
-- `--fill-nodata` and `--fill-max-search-dist` (default 250) options for `swb2-prep-hsg`, same names as `swb2-prep-awc`. HSG fills after reprojection (AWC fills before) so cells outside the source extent are also filled.
-- `scipy` added to dependencies.
-- Tests in `tests/test_ops.py` and `tests/test_prep_hsg_input.py`.
-
-### Changed
-- `soil.py`: removed `_HSG_DEFAULT = 1`. Map units with a null or unrecognized HSG value are no longer silently assigned A; they become nodata (and are filled when `--fill-nodata` is used). HSG strings are stripped and upper-cased before matching.
-- `read_hsg_lookup()` takes an optional `default_code`; new `list_unmapped_hsg_units()`.
-- `swb2-prep-hsg`: new `--hsg-default` option; logs a warning per affected map unit with its cell count, and logs nodata counts after reclassification, reprojection and fill.
-- `common/log.py`: new `log_nodata_summary()` helper.
-- New `tests/test_soil.py`.
-
-### Logging added to the other output CLIs
-- `common/log.py`: `count_nodata_cells()` (NaN counts as nodata); `log_nodata_summary()` now uses it.
-- `swb2-prep-landuse`: nodata count after reprojection and in the final grid; cells set to nodata per `--exclude-codes` code; warning when a code is not found.
-- `swb2-prep-awc`: nodata counts after reclassification, fill, reprojection and in the final grid; cells filled; cells raised by `--awc-floor` and lowered by `--awc-ceiling`; warning when nodata cells are replaced by the floor value (a nodata value below the floor is raised to the floor).
-- `swb2-prep-d8`: nodata count of the reprojected DEM and of the D8 result.
-- Tests: `tests/test_log.py` and one logging test per CLI.
+### Removed
+- `data/data_prep_scripts` (batch file, windowed extract scripts, diagnostics), superseded by `swb2-prep-gnatsgo` and the HSG/AWC CLIs.
+- `data/expected_results/awc__south_manitou.tif` and `hsg__south_manitou.tif`: an older grid (221 x 224 cells) from the retired scripts, unused by tests. The D8 expected grid stays (independent TauDEM/QGIS reference used by a test).
+- Untracked leftovers in `data/`: the clipped DEM files, the old February 2025 CONUS files (copies remain on the D drive), and `.aux.xml` sidecars.
 
 ## 2026-06-18 — swb2-prep-grid: merge semantics and --input-dir
 
