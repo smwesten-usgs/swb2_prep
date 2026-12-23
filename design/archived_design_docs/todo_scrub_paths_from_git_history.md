@@ -1,3 +1,16 @@
+# DONE on 23 December 2026: scrub local paths from git history
+
+The history was rewritten with `git filter-repo` on a fresh clone and force-pushed
+(`main` went from `5c1d100` to `78b03af`). Replaced: the py313 interpreter, env and
+base-env paths, the gNATSGO folder on the D drive, and the personal SharePoint
+citation links in old docstrings. Checked afterwards: no match for any of those
+strings in any commit; commit subjects, authors and dates unchanged; the only tree
+difference was one path in `status__22-dec-2026.md`. The commits had already been
+pushed, so anyone with an older clone must re-clone. A mirror backup of the old
+history (which still contains the strings) was kept outside the repository; delete
+it when you no longer need it. The original plan follows, for reference.
+
+---
 # To do: scrub local paths from git history
 
 Written 23 December 2026. The tracked files are already clean (see

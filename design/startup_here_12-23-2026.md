@@ -23,6 +23,7 @@ Code quality pass with ruff; behavior is unchanged except where noted.
   guesses, not tested) and set `requires-python >= 3.11`, because the code imports
   `tomllib`. The `tomli` fallback was removed.
 * Full suite: 137 passed. Everything above was committed in one commit.
+* Git history scrubbed and force-pushed (see `archived_design_docs/todo_scrub_paths_from_git_history.md`).
 * Still untracked and not committed: `examples/south_manitou/output/` and
   `examples/south_manitou/subset_gnatsgo_cli__SMW.cmd` (personal; do not commit).
   `examples/south_manitou/project_options.toml` is still modified by every run.
