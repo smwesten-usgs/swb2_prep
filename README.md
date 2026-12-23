@@ -11,6 +11,7 @@ Every tool writes a GeoTIFF and an Arc ASCII grid (`.asc` with `.prj`). All grid
 | `swb2-prep-hsg` | Hydrologic soil group grid from gNATSGO | working |
 | `swb2-prep-awc` | Available water capacity grid (inches/foot) from gNATSGO | working |
 | `swb2-prep-d8` | D8 flow direction grid from a DEM | working |
+| `swb2-prep-check` | Check that the land use, HSG, AWC and D8 grids agree on which cells are active | working |
 | `swb2-prep-control` | SWB2 control file | not implemented |
 
 ## Requirements
@@ -207,6 +208,22 @@ swb2-prep-d8 ^
 
 The DEM is resampled to the template grid first, then flow direction is computed with `pysheds` using the SWB2 D8 codes (1, 2, 4, 8, 16, 32, 64, 128). Flats are resolved by default. Cells for which no direction can be computed are written as nodata.
 
+### Step 6. Check that the grids agree.
+
+```batch
+swb2-prep-check ^
+  --project-options "project_options.toml" ^
+  --output-dir "output" ^
+  --prefix south_manitou
+```
+
+SWB2 deactivates a cell if any one grid says so, so a gap in the HSG, AWC or D8 grid removes a cell even where the land use is valid. This tool reads the grids by their standard names in `--output-dir` (or the files named with `--landuse`, `--hsg`, `--awc` and `--d8`) and compares them. The land use grid is required. A missing HSG, AWC or D8 grid is skipped with a warning.
+
+The log reports, for each grid, how many cells it makes inactive and how many of those the land use grid keeps, lists the first such cells with their row, column and map coordinates, and gives the number of cells SWB2 will simulate. On the South Manitou example it reports the 66 land cells that have no D8 direction.
+
+* The tool writes `<prefix>__active_cell_check__30m.tif` (skip with `--no-mask`) for use in a GIS. Cell values: `0` active in every grid, `1` inactive in the land use grid (expected, such as open water), `2` or more = a cell the land use keeps that other grids remove. The value is the sum of `2` (HSG), `4` (AWC) and `8` (D8), so `8` means only D8 removes the cell and `10` means HSG and D8.
+* Exit code: `0` all grids agree, `1` cells were lost beyond land use, `2` the check could not run (missing or misaligned input). `--report-only` makes a result of `1` exit with `0`.
+* The tool also warns when a grid declares a nodata value that SWB2 would not treat as inactive (SWB2 ignores the header and only looks at cell values; for example, a land use nodata value of `0` leaves those cells active).
 ## How SWB2 uses nodata values
 
 SWB2 ignores the `NODATA_value` line in the header of an Arc ASCII grid. A cell is inactive if any of these is true:

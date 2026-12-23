@@ -3,6 +3,8 @@
 ## 2026-12-23 - Inactive open water, typing and ruff cleanup, stricter crs_equal
 
 ### Added
+- `swb2-prep-check` (`cli/check_active_cells.py`): reads the land use, HSG, AWC and D8 grids and reports, per grid, the cells it makes inactive in SWB2 and the cells the land use keeps that another grid removes. Writes a check GeoTIFF (0 active, 1 inactive by land use, 2+ lost beyond land use as summed flags HSG=2, AWC=4, D8=8). Exit code 0/1/2 (agree / cells lost / input error); `--report-only` and `--no-mask`. Warns about nodata values SWB2 would not treat as inactive.
+- `common/active_cells.py`: `inactive_cells()`, `summarize_active_cells()`, `build_check_codes()`. Tests in `tests/test_active_cells.py` and `tests/test_check_active_cells.py`. Example `examples/south_manitou/check_active_cells_cli.cmd`.
 - `swb2-prep-landuse`: `--water-code`, `--inactive-water {edge,all,none}`, `--inactive-water-min-cells` and `--inactive-water-code`. Connected bodies of water cells are found (8-connectivity). With the default `edge` rule, bodies that touch the grid edge become a negative code (default minus the water code, e.g. `-111`, which SWB2 treats as inactive) and interior bodies keep the water code. The log lists each body (size, edge contact, decision) and the number of cells SWB2 will treat as inactive (negative land use).
 - `common/water.py`: `classify_water_bodies()`, `inactive_water_mask()`, `WaterBody`. Tests in `tests/test_water.py` and `tests/test_prep_landuse_input.py`.
 - `tests/test_utils.py`: tests for `crs_equal`.
