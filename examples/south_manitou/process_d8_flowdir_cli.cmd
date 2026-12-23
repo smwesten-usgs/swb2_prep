@@ -4,7 +4,7 @@ setlocal
 
 set SCRIPT=python -m swb2_prep.cli.prep_d8_flowdir
 set PROJECT_OPTIONS=project_options.toml
-set INPUT=..\..\data\hydrosheds_dem__south_manitou.tif
+set INPUT=..\..\data\south_manitou__dem_3dep__30m.tif
 set OUTPUT_DIR=output
 
 %SCRIPT% ^

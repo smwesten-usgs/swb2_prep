@@ -36,8 +36,19 @@ You do not need gNATSGO to run the examples below: the repository includes small
 
 The tests that compare the full files with the subset in `data/` look for the full files in the folder named by the `SWB2_PREP_GNATSGO_DIR` environment variable, and skip when it is not set. See `DEVELOPMENT.md`.
 
-Land use comes from the USDA Cropland Data Layer (CDL), and the DEM for the flow direction grid from HydroSHEDS in the South Manitou example.
+Land use comes from the USDA Cropland Data Layer (CDL), and the DEM for the flow direction grid from the USGS 3D Elevation Program (3DEP) in the South Manitou example. See [Third-party data and attribution](#third-party-data-and-attribution).
 
+## Third-party data and attribution
+
+The code in this repository is released under CC0 (see `LICENSE`). The data files in `data/` and the data the tools download belong to their producers and carry their own terms.
+
+| Data | Producer | Used for | Terms |
+|------|----------|----------|-------|
+| 3D Elevation Program (3DEP) DEM | U.S. Geological Survey | D8 flow direction; downloaded by `swb2-prep-dem`; a 30 m subset for South Manitou is in `data/` | USGS-authored data are in the U.S. public domain; the USGS asks for credit ([USGS copyrights and credits](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits)). |
+| Cropland Data Layer (CDL) | USDA National Agricultural Statistics Service | Land use; a subset for South Manitou is in `data/` | Described as public domain; acknowledgment of USDA NASS is requested. Check the [NASS CDL page](https://www.nass.usda.gov/Research_and_Science/Cropland/SARS1a.php) for the current wording. |
+| gNATSGO | USDA Natural Resources Conservation Service | HSG and AWC; a subset for South Manitou is in `data/` | See the NRCS gNATSGO page linked under Data sources. Credit NRCS. |
+
+The tools can also use other flow direction or elevation products if you supply them, for example HydroSHEDS. HydroSHEDS version 2 is distributed under CC BY 4.0, which requires attribution. HydroSHEDS version 1 has non-commercial and no-redistribution terms, so version 1 data are not included in this repository. Read the terms of any data you use.
 ## Running the examples
 
 _The following examples assume that the command-line programs are run from inside the `swb2_prep\examples\south_manitou` directory. Each step has a matching `.cmd` file in that directory._
@@ -215,13 +226,13 @@ swb2-prep-dem ^
 * A file `<prefix>__dem_3dep__10m.provenance.json` next to the DEM records the request: bounds, resolution, margin, the `py3dep` version and the date. 3DEP data can change over time, so keep this file with the DEM.
 * An existing DEM is not replaced unless you pass `--overwrite`.
 
-The South Manitou example uses a 90 m HydroSHEDS DEM (`data/hydrosheds_dem__south_manitou.tif`), which keeps the example small and the tests offline. A 10 m 3DEP DEM resolves much more terrain detail, so the flow directions differ from those computed from the coarse DEM. When you give `swb2-prep-d8` a DEM that is finer than the grid, use `--dem-resampling average`, which averages the fine cells under each grid cell. With the 10 m DEM on this example, depression filling removes most of the cells without a direction (415 down to 14 with `bilinear`), and the cells that remain lie on the shoreline, probably beach cells at lake level. `swb2-prep-check` lists them.
+The South Manitou example uses a 30 m 3DEP DEM downloaded with this tool (data/south_manitou__dem_3dep__30m.tif and its provenance file; 170 KB), which keeps the example small and the tests offline. A finer DEM resolves more terrain detail. When you give `swb2-prep-d8` a DEM that is finer than the grid, use `--dem-resampling average`, which averages the fine cells under each grid cell. On the example, the 10 m DEM resampled to 30 m leaves 14 land cells without a direction after depression filling, and the 30 m DEM leaves 3 to 4 (down from 415 and 66 without filling). Those cells lie on the shoreline, probably beach cells at lake level, and `swb2-prep-check` lists them.
 ### Step 5. Generate D8 flow direction grid.
 
 ```batch
 swb2-prep-d8 ^
   --project-options "project_options.toml" ^
-  --input "..\..\data\hydrosheds_dem__south_manitou.tif" ^
+  --input "..\..\data\south_manitou__dem_3dep__30m.tif" ^
   --output-dir "output" ^
   --dtype int16 ^
   --nodata -9999 ^
@@ -231,7 +242,7 @@ swb2-prep-d8 ^
 
 The DEM is resampled to the template grid first, then conditioned and used to compute flow direction with `pysheds`, using the SWB2 D8 codes (1, 2, 4, 8, 16, 32, 64, 128). `--dem-resampling` (default `bilinear`) sets how the DEM elevations are resampled; it applies to the elevations only, and the D8 codes are never resampled. Conditioning fills pits, fills depressions and resolves flats, in that order. Cells for which no direction can be computed are written as nodata.
 
-Resampling a coarse DEM to a finer grid (the example's 90 m DEM to 30 m cells) creates small pits and flats, which would otherwise leave land cells without a direction. On South Manitou, skipping the filling leaves 66 land cells without a direction, which SWB2 would deactivate; with filling there are none. The log reports how many cells the filling raised and by how much (on the example: 171 cells, 1 m on average). Filling also removes real closed basins, such as an inland lake, so every cell drains toward the grid edge or toward nodata cells (water). `--no-fill-depressions` keeps the basins, and `--no-resolve-flats` skips the last step. Run `swb2-prep-check` afterwards to confirm that no land cell is left without a direction.
+Pits and flats in the DEM (often created by resampling a coarse DEM to a finer grid) would otherwise leave land cells without a direction, which SWB2 would deactivate. On the South Manitou example the filling raises about 3,100 of 51,529 cells by 2.4 m on average (13.8 m at most); the log reports these numbers. Filling also removes real closed basins, such as an inland lake, so every cell drains toward the grid edge or toward nodata cells (water). `--no-fill-depressions` keeps the basins, and `--no-resolve-flats` skips the last step. Run `swb2-prep-check` afterwards to confirm that no land cell is left without a direction.
 
 ### Step 6. Check that the grids agree.
 

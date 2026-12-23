@@ -36,7 +36,7 @@ def test_resample_raster_xr(tmp_path):
     Resample DEM to a coarser resolution in same CRS and confirm pixel size changes.
     """
     data_dir = Path(__file__).resolve().parents[1] / "data"
-    dem = data_dir / "hydrosheds_dem__south_manitou.tif"
+    dem = data_dir / "south_manitou__dem_3dep__30m.tif"
 
     da = rxr.open_rasterio(dem, masked=True).squeeze(drop=True)
     original_res = float(da.rio.transform().a)

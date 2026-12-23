@@ -17,12 +17,13 @@ coarse DEM?
   * **C. Direct:** average the DEM over each block, then condition it and compute D8 at the
     coarse resolution.
 * Reference ("truth"): for each coarse cell, the largest fine drainage area inside its block.
-* Scores: cells trapped by loops (never reached when accumulating), rank correlation of
+* Scores: cells that are part of a loop (never reached when accumulating; the cells that drain
+  into a loop are additional and are not counted), rank correlation of
   predicted and reference drainage area, and the overlap of the top 5% of cells (the main streams).
 
 ## Results
 
-| Grid | Method | Trapped by loops | Rank correlation | Median abs. log10 ratio | Top-5% overlap |
+| Grid | Method | Cells in loops | Rank correlation | Median abs. log10 ratio | Top-5% overlap |
 |---|---|---|---|---|---|
 | 270 m | A mode | 5,715 | 0.639 | 0.285 | 0.189 |
 | 270 m | B outlet tracing | 0 | 0.916 | 0.116 | 0.910 |

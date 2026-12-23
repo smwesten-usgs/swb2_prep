@@ -36,7 +36,7 @@ def test_read_xr_and_write_geotiff_xr(tmp_path):
     Verify CRS equality, transform closeness, and dtype equality.
     """
     data_dir = Path(__file__).resolve().parents[1] / "data"
-    src = data_dir / "hydrosheds_dem__south_manitou.tif"
+    src = data_dir / "south_manitou__dem_3dep__30m.tif"
     da = read_raster_xr(src)  # masked=True by default, may yield float dtype
 
     out_tif = tmp_path / "dem_copy.tif"

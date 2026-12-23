@@ -17,7 +17,7 @@ resampling leave cells without a direction.
 Usage:
     python -m swb2_prep.cli.prep_d8_flowdir ^
         --project-options project_options.toml ^
-        --input ..\\..\\data\\hydrosheds_dem__south_manitou.tif ^
+        --input ..\\..\\data\\south_manitou__dem_3dep__30m.tif ^
         --output-dir output ^
         --prefix south_manitou
 """

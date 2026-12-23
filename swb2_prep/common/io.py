@@ -74,7 +74,7 @@ def read_raster_xr(path: str | Path, *, masked: bool = True) -> xr.DataArray:
 
     Examples
     --------
-    >>> da = read_raster_xr("data/hydrosheds_dem__south_manitou.tif")
+    >>> da = read_raster_xr("data/south_manitou__dem_3dep__30m.tif")
     >>> da.rio.crs is not None
     True
     """

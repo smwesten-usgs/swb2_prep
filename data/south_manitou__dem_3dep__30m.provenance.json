@@ -1,0 +1,19 @@
+{
+  "source": "USGS 3D Elevation Program (3DEP), accessed with py3dep",
+  "py3dep_version": "0.19.0",
+  "retrieved_utc": "2026-12-23T20:48:57+00:00",
+  "resolution_meters": 30,
+  "resolution_choice": "auto",
+  "estimated_cells": 101660,
+  "margin_meters": 500.0,
+  "request_crs": "EPSG:5070",
+  "request_bounds": {
+    "xmin": 772480.0,
+    "ymin": 2484490.0,
+    "xmax": 780290.0,
+    "ymax": 2492300.0
+  },
+  "grid_template": "swb_grid_template.tif",
+  "dem_file": "south_manitou__dem_3dep__30m.tif",
+  "elevation_units": "meters"
+}

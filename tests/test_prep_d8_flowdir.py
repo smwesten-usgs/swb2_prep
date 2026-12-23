@@ -41,7 +41,7 @@ def project_root() -> Path:
 def data_dir(project_root: Path) -> Path:
     """Locate the data directory; skip if required DEM input is missing."""
     candidate = project_root / "data"
-    dem = candidate / "hydrosheds_dem__south_manitou.tif"
+    dem = candidate / "south_manitou__dem_3dep__30m.tif"
     if not dem.exists():
         pytest.skip(f"Missing DEM test input: {dem}")
     return candidate
@@ -89,7 +89,7 @@ def test_d8_pipeline_default_options(data_dir: Path, example_dir: Path, out_dir:
     - Arc ASCII output exists.
     """
     rc, _out, err = _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--input", (data_dir / "south_manitou__dem_3dep__30m.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
         "--no-log",
@@ -117,7 +117,7 @@ def test_d8_pipeline_with_prefix(data_dir: Path, example_dir: Path, out_dir: Pat
     - Output filename is 'south_manitou__d8_flowdir__30m.tif'.
     """
     rc, _out, err = _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--input", (data_dir / "south_manitou__dem_3dep__30m.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
         "--prefix", "south_manitou",
@@ -136,7 +136,7 @@ def test_d8_pipeline_cubic_resampling(data_dir: Path, example_dir: Path, out_dir
     - Output GeoTIFF exists with correct shape.
     """
     rc, _out, err = _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--input", (data_dir / "south_manitou__dem_3dep__30m.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
         "--dem-resampling", "cubic",
@@ -160,7 +160,7 @@ def test_d8_pixel_values_valid(data_dir: Path, example_dir: Path, out_dir: Path)
     - No pysheds artifact values (0, 254, 255) are present.
     """
     rc, _out, err = _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--input", (data_dir / "south_manitou__dem_3dep__30m.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
         "--no-log",
@@ -183,7 +183,7 @@ def test_d8_has_nodata_pixels(data_dir: Path, example_dir: Path, out_dir: Path):
     - At least some pixels have the nodata value (-9999).
     """
     rc, _out, err = _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--input", (data_dir / "south_manitou__dem_3dep__30m.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
         "--no-log",
@@ -206,7 +206,7 @@ def test_d8_output_aligned_to_template(data_dir: Path, example_dir: Path, out_di
     - Output shape, transform, and CRS match the template exactly.
     """
     rc, _out, err = _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--input", (data_dir / "south_manitou__dem_3dep__30m.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
         "--no-log",
@@ -230,45 +230,81 @@ def test_d8_output_aligned_to_template(data_dir: Path, example_dir: Path, out_di
                 f"Transform mismatch at index {i}: {ds.transform[i]} vs {tmpl_transform[i]}"
 
 
-# ---------- Comparison with expected result ----------
+# ---------- Properties of the flow directions ----------
 
-def test_d8_agreement_with_expected(data_dir: Path, example_dir: Path, out_dir: Path):
-    """Compare output with expected result; require >= 85% pixel agreement.
+# Row and column step for each SWB2 D8 code.
+D8_STEP_BY_CODE = {
+    64: (-1, 0), 128: (-1, 1), 1: (0, 1), 2: (1, 1),
+    4: (1, 0), 8: (1, -1), 16: (0, -1), 32: (-1, -1),
+}
 
-    The expected file was produced with bicubic resampling (QGIS) and TauDEM.
-    Our pipeline uses bilinear resampling and pysheds with depression filling and
-    resolve_flats (default). Differences arise from interpolation, depression filling and
-    algorithm details (about 88% on this example). 85% is a conservative threshold.
 
-    Expected outcome:
-    - Pixel agreement >= 85%.
+def _count_cells_trapped_by_loops(directions: np.ndarray) -> int:
+    """Count the cells that belong to a flow loop (a cycle of cells draining into each other).
+
+    Cells with no direction (nodata) or a direction that leaves the grid end a path. Cells that
+    only drain into a loop are not counted, because they are processed before the loop is reached.
     """
-    expected_path = data_dir / "expected_results" / "d8_flow_direction__south_manitou.tif"
-    if not expected_path.exists():
-        pytest.skip(f"Expected result not found: {expected_path}")
+    row_count, column_count = directions.shape
+    downstream = np.full(directions.size, -1, dtype=np.int64)
+    for code, (row_step, column_step) in D8_STEP_BY_CODE.items():
+        rows, columns = np.where(directions == code)
+        next_rows, next_columns = rows + row_step, columns + column_step
+        inside = (
+            (next_rows >= 0) & (next_rows < row_count)
+            & (next_columns >= 0) & (next_columns < column_count)
+        )
+        downstream[(rows * column_count + columns)[inside]] = (
+            next_rows[inside] * column_count + next_columns[inside]
+        )
 
-    rc, _out, err = _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
-        "--project-options", (example_dir / "project_options.toml").as_posix(),
-        "--output-dir", out_dir.as_posix(),
-        "--no-log",
-    ])
+    inflow_count = np.bincount(downstream[downstream >= 0], minlength=directions.size)
+    ready = list(np.where(inflow_count == 0)[0])
+    finished_count = 0
+    while ready:
+        cell = ready.pop()
+        finished_count += 1
+        next_cell = downstream[cell]
+        if next_cell >= 0:
+            inflow_count[next_cell] -= 1
+            if inflow_count[next_cell] == 0:
+                ready.append(next_cell)
+    return directions.size - finished_count
+
+
+def test_d8_flow_paths_have_no_loops(data_dir: Path, example_dir: Path, out_dir: Path):
+    """Following the directions from any cell must reach nodata or the grid edge.
+
+    This holds for the default options (depression filling and resolve_flats), whatever
+    the DEM, so it needs no reference data.
+    """
+    rc, _out, err = _run_d8(data_dir, example_dir, out_dir)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
-    with rasterio.open(out_dir / "d8_flowdir__30m.tif") as ds:
-        our = ds.read(1).astype(np.int32)
+    with rasterio.open(out_dir / "d8_flowdir__30m.tif") as dataset:
+        directions = dataset.read(1).astype(np.int32)
 
-    with rasterio.open(expected_path) as ds:
-        exp = ds.read(1).astype(np.int32)
+    assert _count_cells_trapped_by_loops(directions) == 0
 
-    assert our.shape == exp.shape, "Shape mismatch with expected result"
 
-    match_count = np.sum(our == exp)
-    total = our.size
-    agreement_pct = 100.0 * match_count / total
-    assert agreement_pct >= 85.0, \
-        f"Pixel agreement {agreement_pct:.1f}% is below 85% threshold"
+def test_loop_counter_finds_a_two_cell_loop():
+    """The helper itself: two cells pointing at each other form a loop.
 
+    A third cell that drains into the loop is not itself part of it.
+    """
+    directions = np.full((3, 3), -9999, dtype=np.int32)
+    directions[1, 0] = 1    # east, into (1, 1)
+    directions[1, 1] = 16   # west, back into (1, 0)
+    directions[0, 0] = 2    # southeast, into (1, 1): drains into the loop
+
+    assert _count_cells_trapped_by_loops(directions) == 2
+
+
+def test_loop_counter_accepts_a_chain_that_leaves_the_grid():
+    directions = np.full((1, 3), -9999, dtype=np.int32)
+    directions[0, :] = 1    # every cell flows east; the last one leaves the grid
+
+    assert _count_cells_trapped_by_loops(directions) == 0
 
 # ---------- Error cases ----------
 
@@ -279,7 +315,7 @@ def test_missing_project_options_errors(tmp_path: Path, data_dir: Path):
     - Non-zero exit code.
     """
     rc, _out, _err = _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--input", (data_dir / "south_manitou__dem_3dep__30m.tif").as_posix(),
         "--project-options", (tmp_path / "nonexistent.toml").as_posix(),
         "--output-dir", tmp_path.as_posix(),
         "--no-log",
@@ -305,7 +341,7 @@ def test_missing_input_raster_errors(example_dir: Path, tmp_path: Path):
 def test_d8_logs_nodata_summaries(data_dir: Path, example_dir: Path, out_dir: Path):
     """The log reports DEM nodata after reprojection and D8 nodata cells."""
     rc, _out, err = _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--input", (data_dir / "south_manitou__dem_3dep__30m.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
         "--no-log",
@@ -325,7 +361,7 @@ def _count_nodata(folder: Path) -> int:
 
 def _run_d8(data_dir: Path, example_dir: Path, out_dir: Path, *extra: str):
     return _run([
-        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--input", (data_dir / "south_manitou__dem_3dep__30m.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
         "--no-log",
