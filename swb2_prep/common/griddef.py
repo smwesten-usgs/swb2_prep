@@ -16,11 +16,11 @@ The written grid definition includes:
 
 from __future__ import annotations
 
+import tomllib  # Python 3.11+ TOML reader
 from pathlib import Path
 
 import geopandas as gpd
 import toml  # External, full-feature TOML writer
-import tomllib  # Python 3.11+ TOML reader
 from pyproj import CRS as _CRS
 from shapely.geometry import box
 

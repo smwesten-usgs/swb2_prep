@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-23 - Inactive open water, typing and ruff cleanup, stricter crs_equal
+
+### Added
+- `swb2-prep-landuse`: `--water-code`, `--inactive-water {edge,all,none}`, `--inactive-water-min-cells` and `--inactive-water-code`. Connected bodies of water cells are found (8-connectivity). With the default `edge` rule, bodies that touch the grid edge become a negative code (default minus the water code, e.g. `-111`, which SWB2 treats as inactive) and interior bodies keep the water code. The log lists each body (size, edge contact, decision) and the number of cells SWB2 will treat as inactive (negative land use).
+- `common/water.py`: `classify_water_bodies()`, `inactive_water_mask()`, `WaterBody`. Tests in `tests/test_water.py` and `tests/test_prep_landuse_input.py`.
+- `tests/test_utils.py`: tests for `crs_equal`.
+- `[tool.ruff.lint]` in `pyproject.toml`: `PYI041` ignored on purpose (`int | float` hints are kept explicit).
+
+### Changed
+- `crs_equal()` raises `ValueError` for an unparseable CRS (naming the argument and value) instead of returning False.
+- Typing uses the modern syntax everywhere: `X | None`, built-in `list`/`dict`/`tuple`, `collections.abc`. Unused imports, import order, encoding lines and unused unpacked test variables were cleaned up; `ruff check` is clean.
+- `pyproject.toml`: added the missing dependencies (`pandas`, `pyarrow`, `pyogrio`, `xarray`, `rioxarray`, `pysheds`, `toml`) and set `requires-python >= 3.11` (the code imports `tomllib`; the `tomli` fallback was removed).
+- The example script `process_landuse_cli.cmd` uses `--water-code 111` instead of `--exclude-codes 111`.
+- Git history was rewritten to remove local paths and personal links; commit hashes changed.
+
+### Moved
+- Out-of-date design documents to `design/archived_design_docs/`.
 ## 2026-12-22 - No silent defaults for soils, nodata logging, gNATSGO tools
 
 Summary: soil grids no longer hide missing data behind default values; every

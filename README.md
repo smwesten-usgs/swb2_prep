@@ -116,11 +116,19 @@ swb2-prep-landuse ^
   --output-dir "output"  ^
   --dtype int16 ^
   --nodata -1 ^
-  --exclude-codes 111 ^
+  --water-code 111 ^
   --prefix south_manitou
 ```
 
-`--exclude-codes` sets every cell with the listed codes to nodata. Here that is code 111 (open water), which removes Lake Michigan and also any inland water. The log reports how many cells each code affected.
+**Open water.** `--water-code 111` (open water in the CDL) finds each connected body of water cells (cells that touch at a corner count as connected) and decides body by body whether it is inactive. SWB2 deactivates any cell with a negative land use value, so inactive water is written as a negative code, by default minus the water code (`-111`). Active water keeps its code (`111`), so you can tell the two apart in the grid.
+
+* `--inactive-water edge` (the default) deactivates bodies that touch the edge of the grid, such as Lake Michigan, and keeps interior bodies, such as an inland lake. `--inactive-water all` deactivates every body, and `none` deactivates none.
+* `--inactive-water-min-cells N` also deactivates interior bodies of at least N cells (with the `edge` rule).
+* `--inactive-water-code CODE` changes the negative code written for inactive water.
+
+The log lists the water bodies (largest first) with their size, whether they touch the grid edge, and the decision, followed by the number of cells SWB2 will treat as inactive. On the South Manitou example, Lake Michigan (27,115 cells) becomes `-111` and the 304-cell inland lake stays `111`. Check the list: a lake that a rectangular grid cuts off at the edge counts as touching the edge.
+
+**Other codes.** `--exclude-codes` sets every cell with the listed codes to nodata (here `-1`), whatever shape they have. Use it for codes that should be inactive everywhere. The log reports how many cells each code affected.
 
 ![land use grid](images/landuse_grid__south_manitou.png)
 

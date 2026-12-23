@@ -15,14 +15,14 @@ it. Errors if any existing [grid] keys conflict with the computed values.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+import tomllib
+from datetime import UTC, datetime
 from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
 import rasterio as rio
 import toml
-import tomllib
 from pyproj import CRS as _CRS
 from rasterio.transform import Affine
 
@@ -253,7 +253,7 @@ def main() -> None:
         "grid": grid,
         "provenance": {
             "generated_by": "define_swb_grid.py",
-            "generated_on": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "generated_on": datetime.now(UTC).isoformat(timespec="seconds"),
             "version": "0.1.0",
         },
     }

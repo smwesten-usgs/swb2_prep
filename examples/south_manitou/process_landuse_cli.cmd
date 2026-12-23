@@ -13,7 +13,7 @@ set OUTPUT_DIR=output
   --output-dir "%OUTPUT_DIR%" ^
   --dtype int16 ^
   --nodata -1 ^
-  --exclude-codes 111 ^
+  --water-code 111 ^
   --prefix south_manitou
 
 if errorlevel 1 (
