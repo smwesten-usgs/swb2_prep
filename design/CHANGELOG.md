@@ -12,6 +12,8 @@
 
 ### Changed
 - `swb2-prep-d8`: the DEM is now conditioned with pysheds `fill_pits`, `fill_depressions` and `resolve_flats` (before, only `resolve_flats`). On South Manitou this removes the 66 land cells that had no D8 direction; 171 cells are raised (mean 1 m, maximum 2 m) and about 1% of land cells change direction. Agreement with the TauDEM/QGIS reference moves from 88.8% to 88.0% (the reference has the same 64 gap cells as the old output, which used to count as agreement). New option `--no-fill-depressions` restores the old behavior, including closed basins. The log reports the cells raised. Tests added for the option and for `summarize_elevation_raise()`.
+- `swb2-prep-landuse` and `swb2-prep-hsg`: `--resampling` accepts only `nearest` (default) or `mode` (most common class). `bilinear` and `cubic` are removed because they create class codes that do not exist. The allowed methods are defined once in `common/grids.py` (`CATEGORICAL_RESAMPLING_METHODS`).
+- `swb2-prep-d8`: `--resampling` is renamed `--dem-resampling` (the old name is gone). It applies to the DEM elevations only; the D8 direction codes are computed afterwards and never resampled.
 - `crs_equal()` raises `ValueError` for an unparseable CRS (naming the argument and value) instead of returning False.
 - Typing uses the modern syntax everywhere: `X | None`, built-in `list`/`dict`/`tuple`, `collections.abc`. Unused imports, import order, encoding lines and unused unpacked test variables were cleaned up; `ruff check` is clean.
 - `pyproject.toml`: added the missing dependencies (`pandas`, `pyarrow`, `pyogrio`, `xarray`, `rioxarray`, `pysheds`, `toml`) and set `requires-python >= 3.11` (the code imports `tomllib`; the `tomli` fallback was removed).

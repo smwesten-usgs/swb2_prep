@@ -262,3 +262,22 @@ def test_absent_water_code_logs_a_warning(tmp_out: Path, data_dir: Path, example
     rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
     assert "code 999 not found" in err
+
+
+def test_mode_resampling_creates_no_new_landuse_classes(
+    tmp_out: Path, data_dir: Path, example_dir: Path
+):
+    """--resampling mode runs and every output value already exists in the source grid."""
+    args = [
+        "--input", (data_dir / "cdl__south_manitou.tif").as_posix(),
+        "--output-dir", tmp_out.as_posix(),
+        "--project-options", (example_dir / "project_options.toml").as_posix(),
+        "--resampling", "mode",
+    ]
+    rc, _out, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    with rasterio.open(data_dir / "cdl__south_manitou.tif") as source:
+        source_classes = {int(value) for value in set(source.read(1).ravel().tolist())}
+    output_values = {int(value) for value in set(_read_output_values(tmp_out).ravel().tolist())}
+    assert output_values <= source_classes | {-1}

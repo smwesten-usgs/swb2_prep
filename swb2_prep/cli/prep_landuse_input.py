@@ -23,9 +23,9 @@ from pathlib import Path
 import numpy as np
 import rioxarray as rxr
 import xarray as xr
-from rasterio.warp import Resampling
 
 from swb2_prep.common.config import load_project_options
+from swb2_prep.common.grids import CATEGORICAL_RESAMPLING_METHODS
 from swb2_prep.common.io import (
     ensure_dtype_and_nodata,
     write_arc_ascii,
@@ -42,12 +42,6 @@ from swb2_prep.common.water import (
 )
 
 MAX_WATER_BODIES_LOGGED = 10
-
-RESAMPLING_METHODS = {
-    "nearest": Resampling.nearest,
-    "bilinear": Resampling.bilinear,
-    "cubic": Resampling.cubic,
-}
 
 
 def parse_args() -> argparse.Namespace:
@@ -69,9 +63,11 @@ def parse_args() -> argparse.Namespace:
                         help="GeoTIFF compression (default: lzw).")
     parser.add_argument("--prefix", type=str, default="",
                         help="Optional filename prefix (e.g., project label).")
-    parser.add_argument("--resampling", type=str, choices=list(RESAMPLING_METHODS.keys()),
+    parser.add_argument("--resampling", type=str, choices=list(CATEGORICAL_RESAMPLING_METHODS.keys()),
                         default="nearest",
-                        help="Resampling method (default: nearest).")
+                        help="Resampling method for class codes: nearest (default) or mode (most "
+                             "common class). Averaging methods are not offered because they "
+                             "create classes that do not exist.")
     parser.add_argument("--water-code", dest="water_code", type=int, default=None,
                         help="Landuse code for open water (e.g., 111 in the CDL). "
                              "Enables the inactive-water rule below.")
@@ -205,7 +201,7 @@ def main() -> None:
     lu_da = rxr.open_rasterio(args.input, masked=True).squeeze("band", drop=True)
 
     # Align to template grid: CRS + extent + resolution in one call
-    resampling = RESAMPLING_METHODS[args.resampling]
+    resampling = CATEGORICAL_RESAMPLING_METHODS[args.resampling]
     lu_aligned = lu_da.rio.reproject_match(template, resampling=resampling)
     log_nodata_summary(log, "Landuse after reprojection to template", lu_aligned.values, np.nan)
 

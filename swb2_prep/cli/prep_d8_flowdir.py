@@ -75,9 +75,12 @@ def parse_args() -> argparse.Namespace:
                         help="GeoTIFF compression (default: lzw).")
     parser.add_argument("--prefix", type=str, default="",
                         help="Optional filename prefix (e.g., project label).")
-    parser.add_argument("--resampling", type=str, choices=list(RESAMPLING_METHODS.keys()),
+    parser.add_argument("--dem-resampling", dest="dem_resampling", type=str,
+                        choices=list(RESAMPLING_METHODS.keys()),
                         default="bilinear",
-                        help="Resampling method for DEM alignment (default: bilinear).")
+                        help="Resampling method for the DEM elevations (continuous data), applied "
+                             "before flow direction is computed. The D8 direction codes are never "
+                             "resampled (default: bilinear).")
     parser.add_argument("--no-resolve-flats", dest="resolve_flats", action="store_false",
                         default=True,
                         help="Skip pysheds resolve_flats before computing flow direction. "
@@ -159,9 +162,9 @@ def main() -> None:
     log.info(f"Loading DEM from: {args.input}")
     dem_da = rxr.open_rasterio(args.input, masked=True).squeeze("band", drop=True)
 
-    resampling = RESAMPLING_METHODS[args.resampling]
-    log.info(f"Reprojecting DEM to template grid ({args.resampling} resampling)...")
-    dem_aligned = dem_da.rio.reproject_match(template, resampling=resampling)
+    dem_resampling = RESAMPLING_METHODS[args.dem_resampling]
+    log.info(f"Reprojecting DEM to template grid ({args.dem_resampling} resampling)...")
+    dem_aligned = dem_da.rio.reproject_match(template, resampling=dem_resampling)
     log_nodata_summary(log, "DEM after reprojection to template", dem_aligned.values, np.nan)
 
     # Write aligned DEM to a temporary GeoTIFF for pysheds

@@ -58,3 +58,14 @@ def test_reproject_polygon(tmp_path):
     target_crs = "EPSG:5070"
     gdf2 = reproject_polygon(gdf, target_crs)
     assert str(gdf2.crs) == target_crs
+
+
+def test_categorical_resampling_methods_are_exactly_nearest_and_mode():
+    """Class-code grids (landuse, HSG) may only use methods that never invent a class.
+
+    If an averaging method (bilinear, cubic, average) is ever added to this list,
+    this test fails on purpose.
+    """
+    from swb2_prep.common.grids import CATEGORICAL_RESAMPLING_METHODS
+
+    assert set(CATEGORICAL_RESAMPLING_METHODS) == {"nearest", "mode"}

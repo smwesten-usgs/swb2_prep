@@ -129,6 +129,8 @@ swb2-prep-landuse ^
 
 The log lists the water bodies (largest first) with their size, whether they touch the grid edge, and the decision, followed by the number of cells SWB2 will treat as inactive. On the South Manitou example, Lake Michigan (27,115 cells) becomes `-111` and the 304-cell inland lake stays `111`. Check the list: a lake that a rectangular grid cuts off at the edge counts as touching the edge.
 
+**Resampling.** `--resampling` takes `nearest` (default) or `mode` (the most common class under each output cell). Methods that average values, such as `bilinear` and `cubic`, are not offered, because they would create land use codes that do not exist. The HSG tool works the same way.
+
 **Other codes.** `--exclude-codes` sets every cell with the listed codes to nodata (here `-1`), whatever shape they have. Use it for codes that should be inactive everywhere. The log reports how many cells each code affected.
 
 ![land use grid](images/landuse_grid__south_manitou.png)
@@ -202,11 +204,11 @@ swb2-prep-d8 ^
   --output-dir "output" ^
   --dtype int16 ^
   --nodata -9999 ^
-  --resampling bilinear ^
+  --dem-resampling bilinear ^
   --prefix south_manitou
 ```
 
-The DEM is resampled to the template grid first, then conditioned and used to compute flow direction with `pysheds`, using the SWB2 D8 codes (1, 2, 4, 8, 16, 32, 64, 128). Conditioning fills pits, fills depressions and resolves flats, in that order. Cells for which no direction can be computed are written as nodata.
+The DEM is resampled to the template grid first, then conditioned and used to compute flow direction with `pysheds`, using the SWB2 D8 codes (1, 2, 4, 8, 16, 32, 64, 128). `--dem-resampling` (default `bilinear`) sets how the DEM elevations are resampled; it applies to the elevations only, and the D8 codes are never resampled. Conditioning fills pits, fills depressions and resolves flats, in that order. Cells for which no direction can be computed are written as nodata.
 
 Resampling a coarse DEM to a finer grid (the example's 90 m DEM to 30 m cells) creates small pits and flats, which would otherwise leave land cells without a direction. On South Manitou, skipping the filling leaves 66 land cells without a direction, which SWB2 would deactivate; with filling there are none. The log reports how many cells the filling raised and by how much (on the example: 171 cells, 1 m on average). Filling also removes real closed basins, such as an inland lake, so every cell drains toward the grid edge or toward nodata cells (water). `--no-fill-depressions` keeps the basins, and `--no-resolve-flats` skips the last step. Run `swb2-prep-check` afterwards to confirm that no land cell is left without a direction.
 

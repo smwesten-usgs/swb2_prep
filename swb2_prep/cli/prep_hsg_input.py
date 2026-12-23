@@ -22,7 +22,6 @@ from pathlib import Path
 
 import rioxarray as rxr
 import xarray as xr
-from rasterio.warp import Resampling
 
 from swb2_prep.common.config import load_project_options
 from swb2_prep.common.gnatsgo import (
@@ -33,6 +32,7 @@ from swb2_prep.common.gnatsgo import (
     report_mukey_coverage,
     unique_mukeys,
 )
+from swb2_prep.common.grids import CATEGORICAL_RESAMPLING_METHODS
 from swb2_prep.common.io import (
     ensure_dtype_and_nodata,
     write_arc_ascii,
@@ -46,12 +46,6 @@ from swb2_prep.common.soil import (
     read_hsg_lookup,
     reclassify_mukey_to_hsg,
 )
-
-RESAMPLING_METHODS = {
-    "nearest": Resampling.nearest,
-    "bilinear": Resampling.bilinear,
-    "cubic": Resampling.cubic,
-}
 
 
 def parse_args() -> argparse.Namespace:
@@ -77,9 +71,11 @@ def parse_args() -> argparse.Namespace:
                         help="GeoTIFF compression (default: lzw).")
     parser.add_argument("--prefix", type=str, default="",
                         help="Optional filename prefix (e.g., project label).")
-    parser.add_argument("--resampling", type=str, choices=list(RESAMPLING_METHODS.keys()),
+    parser.add_argument("--resampling", type=str, choices=list(CATEGORICAL_RESAMPLING_METHODS.keys()),
                         default="nearest",
-                        help="Resampling method (default: nearest).")
+                        help="Resampling method for class codes: nearest (default) or mode (most "
+                             "common class). Averaging methods are not offered because they "
+                             "create classes that do not exist.")
     parser.add_argument("--hsg-default", dest="hsg_default", type=int, default=None,
                         help="HSG code assigned to map units whose HSG is null or unrecognized "
                              "(default: none; those cells become nodata).")
@@ -163,7 +159,7 @@ def main() -> None:
     hsg_da = hsg_da.rio.write_nodata(args.nodata)
 
     # Align to template grid
-    resampling = RESAMPLING_METHODS[args.resampling]
+    resampling = CATEGORICAL_RESAMPLING_METHODS[args.resampling]
     hsg_aligned = hsg_da.rio.reproject_match(template, resampling=resampling, nodata=args.nodata)
 
     # Optionally fill nodata holes AFTER reprojection so that nodata introduced

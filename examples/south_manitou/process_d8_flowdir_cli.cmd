@@ -13,7 +13,7 @@ set OUTPUT_DIR=output
   --output-dir "%OUTPUT_DIR%" ^
   --dtype int16 ^
   --nodata -9999 ^
-  --resampling bilinear ^
+  --dem-resampling bilinear ^
   --prefix south_manitou
 
 if errorlevel 1 (

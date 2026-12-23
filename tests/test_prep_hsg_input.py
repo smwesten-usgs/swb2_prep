@@ -462,3 +462,17 @@ def test_hsg_mukey_raster_not_overlapping_template_errors(
     assert rc != 0
     assert "does not overlap" in err
 
+
+def test_mode_resampling_creates_no_new_hsg_classes(
+    tmp_out: Path, data_dir: Path, example_dir: Path
+):
+    """--resampling mode runs and the output holds only valid HSG codes or nodata."""
+    args = [*_base_args(data_dir, example_dir, tmp_out), "--resampling", "mode"]
+    rc, _out, err = _run_cli(args)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    tif_path = next(tmp_out.glob("*.tif"))
+    with rasterio.open(tif_path) as dataset:
+        output_values = {int(value) for value in set(dataset.read(1).ravel().tolist())}
+    valid_hsg_codes_and_nodata = {-1, 1, 2, 3, 4, 5, 6, 7}
+    assert output_values <= valid_hsg_codes_and_nodata

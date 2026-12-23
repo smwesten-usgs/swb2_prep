@@ -20,6 +20,16 @@ from rasterio.warp import Resampling
 
 from swb2_prep.common.utils import CRSLike
 
+# Resampling methods that are safe for categorical grids (class codes such as land use
+# or hydrologic soil group). They only ever pick a value that exists in the source:
+# `nearest` takes the closest cell, `mode` the most common class under the new cell.
+# Averaging methods (bilinear, cubic, average) are deliberately left out because they
+# create class codes that do not exist.
+CATEGORICAL_RESAMPLING_METHODS: dict[str, Resampling] = {
+    "nearest": Resampling.nearest,
+    "mode": Resampling.mode,
+}
+
 
 def reproject_raster_xr(
     data_array: xr.DataArray,

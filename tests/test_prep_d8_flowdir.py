@@ -5,7 +5,7 @@ Tests for the swb2_prep/cli/prep_d8_flowdir.py tool.
 Validates end-to-end D8 flow direction computation:
 - CLI requires 'project_options.toml' with a [grid] section containing template_tif.
 - CLI accepts: --input, --output-dir, --project-options, --prefix, --dtype,
-  --nodata, --compress, --resampling
+  --nodata, --compress, --dem-resampling
 - Outputs: GeoTIFF + ArcASCII
 - Raster sanity checks (shape, dtype, CRS, alignment to template, valid pixel values)
 - Comparison with expected result (threshold-based, not exact match)
@@ -129,7 +129,7 @@ def test_d8_pipeline_with_prefix(data_dir: Path, example_dir: Path, out_dir: Pat
 
 
 def test_d8_pipeline_cubic_resampling(data_dir: Path, example_dir: Path, out_dir: Path):
-    """Run D8 CLI with --resampling cubic and verify it succeeds.
+    """Run D8 CLI with --dem-resampling cubic and verify it succeeds.
 
     Expected outcome:
     - Exit code 0.
@@ -139,7 +139,7 @@ def test_d8_pipeline_cubic_resampling(data_dir: Path, example_dir: Path, out_dir
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
-        "--resampling", "cubic",
+        "--dem-resampling", "cubic",
         "--no-log",
     ])
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
