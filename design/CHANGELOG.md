@@ -24,7 +24,7 @@
 - Git history was rewritten to remove local paths and personal links; commit hashes changed.
 
 ### Removed
-- `data/hydrosheds_dem__south_manitou.tif` and `data/expected_results/d8_flow_direction__south_manitou.tif` (+ `.aux.xml`). The DEM is a subset of HydroSHEDS version 1, whose terms allow non-commercial use only and forbid redistribution without written permission from the authors; the reference grid was computed from it. The example now uses a 30 m USGS 3DEP DEM (`data/south_manitou__dem_3dep__30m.tif` with its provenance file), fetched with `swb2-prep-dem`. The test that compared the D8 grid with the TauDEM reference is replaced by a test that flow paths have no loops. README has a new section, Third-party data and attribution. The files remain in earlier commits until the history is rewritten.
+- `data/hydrosheds_dem__south_manitou.tif` and `data/expected_results/d8_flow_direction__south_manitou.tif` (+ `.aux.xml`). The DEM is a subset of HydroSHEDS version 1, whose terms allow non-commercial use only and forbid redistribution without written permission from the authors; the reference grid was computed from it. The example now uses a 30 m USGS 3DEP DEM (`data/south_manitou__dem_3dep__30m.tif` with its provenance file), fetched with `swb2-prep-dem`. The test that compared the D8 grid with the TauDEM reference is replaced by a test that flow paths have no loops. README has a new section, Third-party data and attribution. The files were also removed from all earlier commits by rewriting the git history (hashes changed; re-clone any older copy).
 
 ### Moved
 - Out-of-date design documents to `design/archived_design_docs/`.
