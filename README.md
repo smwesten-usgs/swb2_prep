@@ -206,7 +206,9 @@ swb2-prep-d8 ^
   --prefix south_manitou
 ```
 
-The DEM is resampled to the template grid first, then flow direction is computed with `pysheds` using the SWB2 D8 codes (1, 2, 4, 8, 16, 32, 64, 128). Flats are resolved by default. Cells for which no direction can be computed are written as nodata.
+The DEM is resampled to the template grid first, then conditioned and used to compute flow direction with `pysheds`, using the SWB2 D8 codes (1, 2, 4, 8, 16, 32, 64, 128). Conditioning fills pits, fills depressions and resolves flats, in that order. Cells for which no direction can be computed are written as nodata.
+
+Resampling a coarse DEM to a finer grid (the example's 90 m DEM to 30 m cells) creates small pits and flats, which would otherwise leave land cells without a direction. On South Manitou, skipping the filling leaves 66 land cells without a direction, which SWB2 would deactivate; with filling there are none. The log reports how many cells the filling raised and by how much (on the example: 171 cells, 1 m on average). Filling also removes real closed basins, such as an inland lake, so every cell drains toward the grid edge or toward nodata cells (water). `--no-fill-depressions` keeps the basins, and `--no-resolve-flats` skips the last step. Run `swb2-prep-check` afterwards to confirm that no land cell is left without a direction.
 
 ### Step 6. Check that the grids agree.
 

@@ -4,11 +4,15 @@ Compute D8 flow direction from a DEM aligned to the canonical SWB grid template.
 Workflow:
 1. Reproject/resample the input DEM to match the grid template (CRS, extent,
    resolution) using bilinear interpolation (appropriate for continuous data).
-2. Run pysheds resolve_flats + flowdir on the aligned DEM.
+2. Condition the aligned DEM with pysheds (fill pits, fill depressions, resolve flats),
+   then compute flow direction.
 3. Write the D8 result directly — no post-resampling of categorical codes.
 
-Uses pysheds to resolve flats and compute flow direction with the dirmap
-encoding expected by SWB2: (64, 128, 1, 2, 4, 8, 16, 32).
+Uses pysheds to condition the DEM and compute flow direction with the dirmap
+encoding expected by SWB2: (64, 128, 1, 2, 4, 8, 16, 32). Filling depressions removes
+closed basins, so every cell drains to the grid edge or to nodata (water); this is on
+by default (see `--no-fill-depressions`). Without it, pits and depressions left by
+resampling leave cells without a direction.
 
 Usage:
     python -m swb2_prep.cli.prep_d8_flowdir ^
@@ -22,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import logging
 import tempfile
 from pathlib import Path
 
@@ -78,10 +83,61 @@ def parse_args() -> argparse.Namespace:
                         help="Skip pysheds resolve_flats before computing flow direction. "
                              "Not recommended — resampling typically introduces flats that "
                              "pysheds cannot route without this step.")
+    parser.add_argument("--no-fill-depressions", dest="fill_depressions", action="store_false",
+                        default=True,
+                        help="Skip pysheds fill_pits and fill_depressions. Closed basins "
+                             "(including real ones, such as an inland lake) are then kept, and "
+                             "cells in them may get no flow direction.")
     parser.add_argument("--no-log", dest="no_log", action="store_true", default=False,
                         help="Suppress logging to file.")
     return parser.parse_args()
 
+
+def summarize_elevation_raise(
+    elevation_before: np.ndarray, elevation_after: np.ndarray
+) -> tuple[int, float, float]:
+    """Summarize how much depression filling raised the elevations.
+
+    Args:
+        elevation_before: DEM elevations before filling. NaN cells are ignored.
+        elevation_after: DEM elevations after filling, same shape.
+
+    Returns:
+        A tuple ``(raised_cell_count, mean_raise, max_raise)`` over the cells whose
+        elevation increased. The mean and maximum are 0.0 when no cell was raised.
+
+    Raises:
+        ValueError: If the two arrays differ in shape.
+    """
+    if elevation_before.shape != elevation_after.shape:
+        raise ValueError("elevation_before and elevation_after must have the same shape.")
+    with np.errstate(invalid="ignore"):
+        raise_amount = elevation_after - elevation_before
+        raised = raise_amount > 0
+    raised_cell_count = int(raised.sum())
+    if raised_cell_count == 0:
+        return 0, 0.0, 0.0
+    return raised_cell_count, float(raise_amount[raised].mean()), float(raise_amount[raised].max())
+
+
+def log_elevation_raise(
+    log: logging.Logger, elevation_before: np.ndarray, elevation_after: np.ndarray
+) -> None:
+    """Log how many cells depression filling raised and by how much.
+
+    Args:
+        log: Logger from ``setup_logging``.
+        elevation_before: DEM elevations before filling.
+        elevation_after: DEM elevations after filling.
+    """
+    raised_cell_count, mean_raise, max_raise = summarize_elevation_raise(
+        elevation_before, elevation_after
+    )
+    total_cells = elevation_before.size
+    log.info(
+        f"Depression filling raised {raised_cell_count} of {total_cells} cells "
+        f"(mean raise {mean_raise:.2f}, maximum raise {max_raise:.2f} DEM elevation units)."
+    )
 
 def main() -> None:
     """Resample DEM to grid template, then compute D8 flow direction."""
@@ -120,6 +176,14 @@ def main() -> None:
     pysheds_grid = Grid.from_raster(str(tmp_dem_path))
     dem_pysheds = pysheds_grid.read_raster(str(tmp_dem_path))
 
+    if args.fill_depressions:
+        log.info("Filling pits and depressions in resampled DEM...")
+        dem_before_filling = np.array(dem_pysheds, dtype=np.float64)
+        dem_pysheds = pysheds_grid.fill_pits(dem_pysheds)
+        dem_pysheds = pysheds_grid.fill_depressions(dem_pysheds)
+        log_elevation_raise(log, dem_before_filling, np.asarray(dem_pysheds, dtype=np.float64))
+    else:
+        log.info("Skipping fill_pits and fill_depressions (--no-fill-depressions specified).")
     if args.resolve_flats:
         log.info("Resolving flats in resampled DEM...")
         dem_pysheds = pysheds_grid.resolve_flats(dem_pysheds)

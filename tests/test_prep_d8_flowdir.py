@@ -21,6 +21,9 @@ import numpy as np
 import pytest
 
 rasterio = pytest.importorskip("rasterio")
+pytest.importorskip("pysheds")
+
+from swb2_prep.cli.prep_d8_flowdir import summarize_elevation_raise
 
 # Valid D8 direction codes (SWB2 encoding)
 VALID_D8_CODES = {1, 2, 4, 8, 16, 32, 64, 128}
@@ -233,9 +236,9 @@ def test_d8_agreement_with_expected(data_dir: Path, example_dir: Path, out_dir: 
     """Compare output with expected result; require >= 85% pixel agreement.
 
     The expected file was produced with bicubic resampling (QGIS) and TauDEM.
-    Our pipeline uses bilinear resampling and pysheds with resolve_flats
-    (default). Differences arise from interpolation and algorithm details.
-    85% is a conservative threshold.
+    Our pipeline uses bilinear resampling and pysheds with depression filling and
+    resolve_flats (default). Differences arise from interpolation, depression filling and
+    algorithm details (about 88% on this example). 85% is a conservative threshold.
 
     Expected outcome:
     - Pixel agreement >= 85%.
@@ -311,3 +314,69 @@ def test_d8_logs_nodata_summaries(data_dir: Path, example_dir: Path, out_dir: Pa
 
     assert "DEM after reprojection to template" in err
     assert "D8 flow direction (no valid direction from pysheds)" in err
+
+
+# ---------- Depression filling ----------
+
+def _count_nodata(folder: Path) -> int:
+    with rasterio.open(folder / "d8_flowdir__30m.tif") as dataset:
+        return int((dataset.read(1) == -9999).sum())
+
+
+def _run_d8(data_dir: Path, example_dir: Path, out_dir: Path, *extra: str):
+    return _run([
+        "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
+        "--project-options", (example_dir / "project_options.toml").as_posix(),
+        "--output-dir", out_dir.as_posix(),
+        "--no-log",
+        *extra,
+    ])
+
+
+def test_depression_filling_is_on_by_default_and_is_logged(
+    data_dir: Path, example_dir: Path, out_dir: Path
+):
+    rc, _out, err = _run_d8(data_dir, example_dir, out_dir)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    assert "Depression filling raised" in err
+
+
+def test_no_fill_depressions_skips_filling_and_leaves_more_cells_without_direction(
+    data_dir: Path, example_dir: Path, out_dir: Path, tmp_path: Path
+):
+    """Without filling, pits left by resampling leave cells with no D8 direction."""
+    rc, _out, err = _run_d8(data_dir, example_dir, out_dir)
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+    nodata_with_filling = _count_nodata(out_dir)
+
+    unfilled_dir = tmp_path / "unfilled"
+    unfilled_dir.mkdir()
+    rc, _out, err = _run_d8(data_dir, example_dir, unfilled_dir, "--no-fill-depressions")
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+    nodata_without_filling = _count_nodata(unfilled_dir)
+
+    assert "Skipping fill_pits and fill_depressions" in err
+    assert nodata_without_filling > nodata_with_filling
+
+
+def test_summarize_elevation_raise_counts_only_raised_cells():
+    before = np.array([[10.0, 10.0], [5.0, np.nan]])
+    after = np.array([[10.0, 12.0], [8.0, np.nan]])
+
+    raised_cell_count, mean_raise, max_raise = summarize_elevation_raise(before, after)
+
+    assert raised_cell_count == 2
+    assert mean_raise == pytest.approx(2.5)
+    assert max_raise == pytest.approx(3.0)
+
+
+def test_summarize_elevation_raise_with_no_change():
+    elevations = np.array([[1.0, 2.0], [3.0, 4.0]])
+
+    assert summarize_elevation_raise(elevations, elevations.copy()) == (0, 0.0, 0.0)
+
+
+def test_summarize_elevation_raise_rejects_shape_mismatch():
+    with pytest.raises(ValueError, match="same shape"):
+        summarize_elevation_raise(np.zeros((2, 2)), np.zeros((3, 3)))
