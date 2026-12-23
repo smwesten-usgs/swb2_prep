@@ -10,9 +10,13 @@ from rasterio.warp import transform_bounds
 
 from swb2_prep.common.dem import (
     DEM_REQUEST_EPSG,
+    DOWNLOAD_AREA_PADDING_FACTOR,
     build_provenance_record,
+    choose_dem_resolution,
+    estimate_download_cells,
     expanded_bounds_in_request_crs,
     fetch_3dep_dem,
+    grid_cell_size_in_meters,
 )
 
 # A 6.8 km square on South Manitou Island in EPSG:5070 (meters).
@@ -100,3 +104,52 @@ def test_provenance_record_stores_file_names_only():
     for key in ("grid_template", "dem_file"):
         assert "/" not in record[key]
         assert "\\" not in record[key]
+
+@pytest.mark.parametrize(
+    "grid_cell_size_meters, expected_resolution",
+    [
+        (5, 10),      # finer than any 3DEP product: use the finest
+        (10, 10),
+        (29.9, 10),
+        (30, 30),
+        (59.9, 30),
+        (60, 60),
+        (90, 60),     # coarser than 60 m: still the coarsest available
+        (250, 60),
+        (1000, 60),
+    ],
+)
+def test_auto_resolution_is_the_coarsest_not_coarser_than_the_grid(
+    grid_cell_size_meters, expected_resolution
+):
+    assert choose_dem_resolution(grid_cell_size_meters) == expected_resolution
+
+
+def test_grid_cell_size_in_meters_for_a_metric_crs():
+    assert grid_cell_size_in_meters("EPSG:5070", 30.0) == pytest.approx(30.0)
+
+
+def test_grid_cell_size_in_meters_converts_feet():
+    # EPSG:2253 (Michigan Central, international feet)
+    assert grid_cell_size_in_meters("EPSG:2253", 100.0) == pytest.approx(30.48, abs=0.01)
+
+
+def test_grid_cell_size_in_meters_rejects_a_geographic_crs():
+    with pytest.raises(ValueError, match="geographic"):
+        grid_cell_size_in_meters("EPSG:4326", 0.001)
+
+
+def test_estimate_download_cells_includes_the_padding_factor():
+    bounds = (0.0, 0.0, 3000.0, 6000.0)  # 100 x 200 cells at 30 m
+
+    estimate = estimate_download_cells(bounds, 30)
+
+    assert estimate == int(100 * 200 * DOWNLOAD_AREA_PADDING_FACTOR)
+
+
+def test_estimate_download_cells_grows_with_finer_resolution():
+    bounds = (0.0, 0.0, 6000.0, 6000.0)
+
+    assert estimate_download_cells(bounds, 10) == pytest.approx(
+        9 * estimate_download_cells(bounds, 30), rel=0.001
+    )

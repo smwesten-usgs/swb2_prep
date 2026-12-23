@@ -10,7 +10,7 @@ set OUTPUT_DIR=..\..\data
 %SCRIPT% ^
   --project-options "%PROJECT_OPTIONS%" ^
   --output-dir "%OUTPUT_DIR%" ^
-  --resolution 10 ^
+  --resolution auto ^
   --margin 500 ^
   --prefix south_manitou
 

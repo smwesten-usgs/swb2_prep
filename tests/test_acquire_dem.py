@@ -65,7 +65,7 @@ def test_existing_dem_is_not_overwritten_without_the_overwrite_option(project_fo
     existing_dem = output_folder / f"{PREFIX}__dem_3dep__10m.tif"
     existing_dem.write_bytes(b"not a real raster")
 
-    return_code, log_text = _run_cli(project_folder)
+    return_code, log_text = _run_cli(project_folder, "--resolution", "10")
 
     assert return_code == EXIT_ERROR
     assert "already exists" in log_text
@@ -115,3 +115,21 @@ def test_download_writes_a_dem_that_covers_the_grid_and_a_provenance_file(projec
     record = json.loads(provenance_path.read_text(encoding="utf-8"))
     assert record["resolution_meters"] == 30
     assert record["dem_file"] == dem_path.name
+
+def test_auto_resolution_follows_the_grid_cell_size_and_is_logged(project_folder: Path):
+    """A 30 m grid gets the 30 m DEM; a tiny --max-cells stops the run before any download."""
+    return_code, log_text = _run_cli(project_folder, "--max-cells", "10")
+
+    assert return_code == EXIT_ERROR
+    assert "using 3DEP resolution 30 m (auto)" in log_text
+
+
+def test_request_larger_than_max_cells_stops_with_alternatives(project_folder: Path):
+    return_code, log_text = _run_cli(project_folder, "--resolution", "10", "--max-cells", "1000")
+
+    assert return_code == EXIT_ERROR
+    assert "too large" in log_text
+    assert "10 m:" in log_text
+    assert "60 m:" in log_text
+    assert "--max-cells" in log_text
+    assert not (project_folder / "dem_out").exists()

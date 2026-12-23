@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 
 import xarray as xr
+from pyproj import CRS
 from rasterio.warp import transform_bounds
 
 from swb2_prep.common.utils import CRSLike
@@ -32,6 +33,15 @@ DEFAULT_MARGIN_METERS = 500.0
 BOUNDS_DENSIFY_POINTS = 21
 DEM_NODATA_VALUE = -9999.0
 PROVENANCE_SOURCE_TEXT = "USGS 3D Elevation Program (3DEP), accessed with py3dep"
+
+RESOLUTION_AUTO = "auto"
+BYTES_PER_CELL = 4  # float32 elevations
+# The DEM that py3dep returns covers more than the box requested, because its source
+# grid is rotated relative to EPSG:5070. The area was 1.33 to 1.43 times the request in
+# the three cases measured (6.8 km at 10 m and 30 m, 60 km at 30 m), so estimates use 1.5.
+DOWNLOAD_AREA_PADDING_FACTOR = 1.5
+# About 400 MB of float32 elevations; larger requests need an explicit --max-cells.
+DEFAULT_MAX_CELLS = 100_000_000
 
 
 def expanded_bounds_in_request_crs(
@@ -68,6 +78,65 @@ def expanded_bounds_in_request_crs(
         float(xmax + margin_meters),
         float(ymax + margin_meters),
     )
+
+
+def grid_cell_size_in_meters(grid_crs: CRSLike, cell_size_in_crs_units: float) -> float:
+    """Convert a grid cell size from CRS units to meters.
+
+    Args:
+        grid_crs: CRS of the grid (EPSG string, PROJ dict, or pyproj CRS).
+        cell_size_in_crs_units: Cell size in the units of ``grid_crs``.
+
+    Returns:
+        Cell size in meters.
+
+    Raises:
+        ValueError: If the CRS is geographic (cell size in degrees), where the size
+            in meters depends on latitude.
+    """
+    crs = CRS.from_user_input(grid_crs)
+    if crs.is_geographic:
+        raise ValueError(
+            "The grid CRS is geographic (cell size in degrees); give --resolution "
+            "explicitly instead of 'auto'."
+        )
+    meters_per_unit = crs.axis_info[0].unit_conversion_factor
+    return float(cell_size_in_crs_units * meters_per_unit)
+
+
+def choose_dem_resolution(grid_cell_size_meters: float) -> int:
+    """Pick the 3DEP resolution for a grid: the coarsest one not coarser than the grid.
+
+    The DEM is averaged onto the grid, so each grid cell should contain at least one DEM
+    cell. A coarser DEM keeps downloads small; the finest (10 m) is used for grids of
+    10 m or finer.
+
+    Args:
+        grid_cell_size_meters: Grid cell size in meters.
+
+    Returns:
+        One of ``SUPPORTED_RESOLUTIONS_METERS``.
+    """
+    candidates = [r for r in SUPPORTED_RESOLUTIONS_METERS if r <= grid_cell_size_meters]
+    return max(candidates) if candidates else min(SUPPORTED_RESOLUTIONS_METERS)
+
+
+def estimate_download_cells(
+    request_bounds: tuple[float, float, float, float], resolution_meters: int
+) -> int:
+    """Estimate how many cells the downloaded DEM will have.
+
+    Args:
+        request_bounds: ``(xmin, ymin, xmax, ymax)`` in meters.
+        resolution_meters: 3DEP resolution.
+
+    Returns:
+        Estimated number of cells, including the extra area py3dep returns
+        (``DOWNLOAD_AREA_PADDING_FACTOR``).
+    """
+    xmin, ymin, xmax, ymax = request_bounds
+    request_cells = ((xmax - xmin) / resolution_meters) * ((ymax - ymin) / resolution_meters)
+    return int(request_cells * DOWNLOAD_AREA_PADDING_FACTOR)
 
 
 def fetch_3dep_dem(
@@ -114,6 +183,8 @@ def build_provenance_record(
     template_file_name: str,
     dem_file_name: str,
     request_epsg: int = DEM_REQUEST_EPSG,
+    resolution_choice: str = "explicit",
+    estimated_cells: int | None = None,
 ) -> dict:
     """Describe what was requested, so the DEM can be reproduced or questioned later.
 
@@ -127,6 +198,9 @@ def build_provenance_record(
         template_file_name: File name of the grid template the bounds came from.
         dem_file_name: File name of the DEM that was written.
         request_epsg: EPSG code of the request CRS.
+        resolution_choice: ``'auto'`` if the resolution was chosen from the grid cell
+            size, otherwise ``'explicit'``.
+        estimated_cells: Cell count estimated before the download, if known.
 
     Returns:
         A dictionary that can be written as JSON.
@@ -141,6 +215,8 @@ def build_provenance_record(
         "py3dep_version": py3dep_version,
         "retrieved_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "resolution_meters": resolution_meters,
+        "resolution_choice": resolution_choice,
+        "estimated_cells": estimated_cells,
         "margin_meters": margin_meters,
         "request_crs": f"EPSG:{request_epsg}",
         "request_bounds": {"xmin": xmin, "ymin": ymin, "xmax": xmax, "ymax": ymax},

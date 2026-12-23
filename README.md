@@ -204,13 +204,14 @@ AWC is computed in inches per foot from the gNATSGO `aws0150wta` column (150 cm 
 swb2-prep-dem ^
   --project-options "project_options.toml" ^
   --output-dir "..\..\data" ^
-  --resolution 10 ^
+  --resolution auto ^
   --margin 500 ^
   --prefix south_manitou
 ```
 
 * The area comes from the grid template, widened by `--margin` meters on every side (default 500) so that resampling and flow direction have data past the edge. The request is made in EPSG:5070 (meters) whatever the grid CRS is.
-* `--resolution` is 10 (default), 30 or 60 meters. The DEM is written as `<prefix>__dem_3dep__10m.tif` in EPSG:5070, with elevations in meters. It is not aligned to the grid; `swb2-prep-d8` does that.
+* `--resolution` is `auto` (default), 10, 30 or 60 meters. `auto` picks the coarsest resolution that is not coarser than the grid cells (a 30 m grid gets 30 m, a 90 m or 1 km grid gets 60 m, a grid finer than 10 m gets 10 m). The DEM is written as `<prefix>__dem_3dep__30m.tif` (the number is the resolution) in EPSG:5070, with elevations in meters. It is not aligned to the grid; `swb2-prep-d8` does that.
+* The tool estimates the size of the download first, logs it, and stops if it exceeds `--max-cells` (default 100 million cells, about 400 MB), listing the estimate at each resolution. The whole DEM is held in memory, so a state-sized area at 10 or 30 m will not fit; use a coarser resolution or a smaller grid. `py3dep` returns about 1.3 to 1.4 times the requested area, and the estimate allows for that.
 * A file `<prefix>__dem_3dep__10m.provenance.json` next to the DEM records the request: bounds, resolution, margin, the `py3dep` version and the date. 3DEP data can change over time, so keep this file with the DEM.
 * An existing DEM is not replaced unless you pass `--overwrite`.
 
