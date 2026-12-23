@@ -380,3 +380,12 @@ def test_summarize_elevation_raise_with_no_change():
 def test_summarize_elevation_raise_rejects_shape_mismatch():
     with pytest.raises(ValueError, match="same shape"):
         summarize_elevation_raise(np.zeros((2, 2)), np.zeros((3, 3)))
+
+def test_d8_pipeline_average_dem_resampling(data_dir: Path, example_dir: Path, out_dir: Path):
+    """--dem-resampling average (suited to downsampling a fine DEM) runs and gives valid codes."""
+    rc, _out, err = _run_d8(data_dir, example_dir, out_dir, "--dem-resampling", "average")
+    assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
+
+    with rasterio.open(out_dir / "d8_flowdir__30m.tif") as dataset:
+        values = {int(value) for value in set(dataset.read(1).ravel().tolist())}
+    assert values <= VALID_D8_CODES | {-9999}

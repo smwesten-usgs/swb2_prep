@@ -56,3 +56,7 @@ environment variable; the tests are skipped when the files are not found.
 $env:SWB2_PREP_GNATSGO_DIR = "<folder holding the gNATSGO files>"
 <py313-python> -m pytest tests/ -v
 ```
+
+### Tests that use the network
+
+The download test for `swb2-prep-dem` (`tests/test_acquire_dem.py`) asks the USGS 3DEP service for a small area. It is skipped unless the environment variable `SWB2_PREP_RUN_NETWORK_TESTS` is set to `1` and `py3dep` is installed.

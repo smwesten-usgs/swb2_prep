@@ -52,6 +52,7 @@ RESAMPLING_METHODS = {
     "nearest": Resampling.nearest,
     "bilinear": Resampling.bilinear,
     "cubic": Resampling.cubic,
+    "average": Resampling.average,
 }
 
 

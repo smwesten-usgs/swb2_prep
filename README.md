@@ -8,6 +8,7 @@ Every tool writes a GeoTIFF and an Arc ASCII grid (`.asc` with `.prj`). All grid
 | `swb2-prep-grid` | Define the SWB grid (CRS, resolution, snapped extent) | working |
 | `swb2-prep-landuse` | Land use / land cover grid (e.g., USDA Cropland Data Layer) | working |
 | `swb2-prep-gnatsgo` | Optional: subset of gNATSGO data (MUKEY raster window and `muaggatt` rows) for the grid | working |
+| `swb2-prep-dem` | Optional: download a USGS 3DEP elevation grid (DEM) that covers the grid | working |
 | `swb2-prep-hsg` | Hydrologic soil group grid from gNATSGO | working |
 | `swb2-prep-awc` | Available water capacity grid (inches/foot) from gNATSGO | working |
 | `swb2-prep-d8` | D8 flow direction grid from a DEM | working |
@@ -195,6 +196,25 @@ AWC is computed in inches per foot from the gNATSGO `aws0150wta` column (150 cm 
 * `--awc-floor` and `--awc-ceiling` limit valid values. Nodata cells are never changed. The log reports the distribution of AWC values before limiting, and how many cells each limit changes, with the mean and maximum change.
 * The floor value of 0.6 in the example is a placeholder, not a sourced number. A floor is useful because SWB2 does not run its Thornthwaite-Mather calculation when soil storage is near zero. Check the logged distribution before choosing a value.
 
+### Optional: download a DEM.
+
+`swb2-prep-dem` downloads a USGS 3D Elevation Program (3DEP) DEM for the area of the grid, so you do not have to find and clip one by hand. It needs network access and the optional `py3dep` package (`pip install py3dep`, or `pip install swb2-prep[dem]`). 3DEP covers the United States; elsewhere, supply your own DEM.
+
+```batch
+swb2-prep-dem ^
+  --project-options "project_options.toml" ^
+  --output-dir "..\..\data" ^
+  --resolution 10 ^
+  --margin 500 ^
+  --prefix south_manitou
+```
+
+* The area comes from the grid template, widened by `--margin` meters on every side (default 500) so that resampling and flow direction have data past the edge. The request is made in EPSG:5070 (meters) whatever the grid CRS is.
+* `--resolution` is 10 (default), 30 or 60 meters. The DEM is written as `<prefix>__dem_3dep__10m.tif` in EPSG:5070, with elevations in meters. It is not aligned to the grid; `swb2-prep-d8` does that.
+* A file `<prefix>__dem_3dep__10m.provenance.json` next to the DEM records the request: bounds, resolution, margin, the `py3dep` version and the date. 3DEP data can change over time, so keep this file with the DEM.
+* An existing DEM is not replaced unless you pass `--overwrite`.
+
+The South Manitou example uses a 90 m HydroSHEDS DEM (`data/hydrosheds_dem__south_manitou.tif`), which keeps the example small and the tests offline. A 10 m 3DEP DEM resolves much more terrain detail, so the flow directions differ from those computed from the coarse DEM. When you give `swb2-prep-d8` a DEM that is finer than the grid, use `--dem-resampling average`, which averages the fine cells under each grid cell. With the 10 m DEM on this example, depression filling removes most of the cells without a direction (415 down to 14 with `bilinear`), and the cells that remain lie on the shoreline, probably beach cells at lake level. `swb2-prep-check` lists them.
 ### Step 5. Generate D8 flow direction grid.
 
 ```batch

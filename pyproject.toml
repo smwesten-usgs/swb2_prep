@@ -30,6 +30,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Needed only by swb2-prep-dem (downloads USGS 3DEP elevation data).
+dem = ["py3dep>=0.17"]
 dev = [
     "pytest>=7.0",
     "pytest-cov",
@@ -47,6 +49,7 @@ swb2-prep-control = "swb2_prep.cli.make_swb_control_file:main"
 swb2-prep-grid = "swb2_prep.cli.define_swb_grid:main"
 swb2-prep-gnatsgo = "swb2_prep.cli.subset_gnatsgo:main"
 swb2-prep-check = "swb2_prep.cli.check_active_cells:main"
+swb2-prep-dem = "swb2_prep.cli.acquire_dem:main"
 
 [tool.setuptools.packages.find]
 # Include the main package and all subpackages
