@@ -18,17 +18,16 @@ Directory expectation:
 
 from __future__ import annotations
 
-import sys
 import subprocess
+import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, Tuple
 
 import pytest
 
 rasterio = pytest.importorskip("rasterio")
 geopandas = pytest.importorskip("geopandas")
 shapely = pytest.importorskip("shapely")
-from shapely.geometry import box as shp_box
 
 
 # ---------- Fixtures ----------
@@ -70,7 +69,7 @@ def tmp_out(tmp_path: Path) -> Path:
 
 # ---------- Helpers ----------
 
-def _run_cli(args: Iterable[str], cwd: Path | None = None) -> Tuple[int, str, str]:
+def _run_cli(args: Iterable[str], cwd: Path | None = None) -> tuple[int, str, str]:
     cmd = [sys.executable, "-m", "swb2_prep.cli.prep_landuse_input", "--no-log", *list(args)]
     proc = subprocess.run(cmd, check=False, capture_output=True, text=True,
                           cwd=str(cwd) if cwd else None)
@@ -95,7 +94,7 @@ def test_landuse_pipeline_template_driven(tmp_out: Path, data_dir: Path, example
         "--prefix", "test",
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     # Find outputs
@@ -128,7 +127,7 @@ def test_missing_project_options_errors(tmp_out: Path, data_dir: Path, tmp_path:
         "--project-options", fake_toml.as_posix(),
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, _err = _run_cli(args)
     assert rc != 0, "CLI should fail when project_options.toml is missing"
 
 
@@ -140,7 +139,7 @@ def test_missing_input_raster_errors(tmp_out: Path, example_dir: Path, tmp_path:
         "--project-options", (example_dir / "project_options.toml").as_posix(),
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, _err = _run_cli(args)
     assert rc != 0, "CLI should fail when input raster is missing"
 
 
@@ -153,7 +152,7 @@ def test_landuse_logs_nodata_summaries_and_excluded_codes(tmp_out: Path, data_di
         "--exclude-codes", "111", "999",
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     assert "Landuse after reprojection to template" in err

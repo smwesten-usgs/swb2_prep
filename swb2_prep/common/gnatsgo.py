@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Helpers for working with gNATSGO data: a MUKEY raster and the ``muaggatt``
 table of a gNATSGO GeoPackage.
@@ -13,9 +12,9 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Optional, Tuple
 
 import geopandas as gpd
 import numpy as np
@@ -31,19 +30,19 @@ from rasterio.windows import Window, WindowError
 from swb2_prep.common.utils import CRSLike, PathLike, crs_equal
 
 __all__ = [
-    "MukeyWindow",
     "MukeyCoverage",
+    "MukeyWindow",
+    "check_mukey_coverage",
+    "mukey_window_to_dataarray",
+    "read_muaggatt",
     "read_mukey_window",
     "read_mukey_window_for_template",
-    "mukey_window_to_dataarray",
-    "unique_mukeys",
-    "read_muaggatt",
-    "check_mukey_coverage",
     "report_mukey_coverage",
+    "unique_mukeys",
     "write_muaggatt_subset",
 ]
 
-MukeyBounds = Tuple[float, float, float, float]
+MukeyBounds = tuple[float, float, float, float]
 
 
 @dataclass(frozen=True)
@@ -60,7 +59,7 @@ class MukeyWindow:
     array: np.ndarray
     transform: Affine
     crs: rasterio.crs.CRS
-    nodata: Optional[float]
+    nodata: float | None
 
 
 @dataclass(frozen=True)
@@ -208,7 +207,7 @@ def mukey_window_to_dataarray(window: MukeyWindow) -> xr.DataArray:
     return mukey_da
 
 
-def unique_mukeys(mukey_array: np.ndarray, nodata: Optional[float] = None) -> np.ndarray:
+def unique_mukeys(mukey_array: np.ndarray, nodata: float | None = None) -> np.ndarray:
     """Return the sorted distinct MUKEYs in an array, leaving out the nodata value.
 
     Args:
@@ -227,7 +226,7 @@ def unique_mukeys(mukey_array: np.ndarray, nodata: Optional[float] = None) -> np
 
 def read_muaggatt(
     gpkg_path: PathLike,
-    mukeys: Optional[Iterable[int]] = None,
+    mukeys: Iterable[int] | None = None,
 ) -> pd.DataFrame:
     """Read the ``muaggatt`` table of a gNATSGO GeoPackage with a ``MUKEY`` column.
 

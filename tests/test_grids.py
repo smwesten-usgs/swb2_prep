@@ -8,15 +8,15 @@ Validates:
 """
 
 from pathlib import Path
+
+import geopandas as gpd
 import numpy as np
 import rioxarray as rxr
 from rasterio.warp import Resampling
-import geopandas as gpd
 
 from swb2_prep.common.grids import (
-    reproject_raster_xr,
-    resample_raster_xr,
     reproject_polygon,
+    resample_raster_xr,
 )
 
 

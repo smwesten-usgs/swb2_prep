@@ -19,10 +19,10 @@ Directory expectation:
 
 from __future__ import annotations
 
-import sys
 import subprocess
+import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, Tuple
 
 import numpy as np
 import pytest
@@ -76,7 +76,7 @@ def tmp_out(tmp_path: Path) -> Path:
 
 # ---------- Helpers ----------
 
-def _run_cli(args: Iterable[str], cwd: Path | None = None) -> Tuple[int, str, str]:
+def _run_cli(args: Iterable[str], cwd: Path | None = None) -> tuple[int, str, str]:
     """Run the prep_awc_input CLI as a subprocess and return (returncode, stdout, stderr)."""
     cmd = [sys.executable, "-m", "swb2_prep.cli.prep_awc_input", "--no-log", *list(args)]
     proc = subprocess.run(cmd, check=False, capture_output=True, text=True,
@@ -111,7 +111,7 @@ def test_awc_pipeline_default_options(tmp_out: Path, data_dir: Path, example_dir
     """
     args = _base_args(data_dir, example_dir, tmp_out)
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -135,7 +135,7 @@ def test_awc_pipeline_with_prefix(tmp_out: Path, data_dir: Path, example_dir: Pa
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--prefix", "south_manitou"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -157,7 +157,7 @@ def test_awc_pipeline_custom_nodata(tmp_out: Path, data_dir: Path, example_dir: 
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--nodata", "-9999.0"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -177,7 +177,7 @@ def test_awc_pipeline_float64_dtype(tmp_out: Path, data_dir: Path, example_dir: 
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--dtype", "float64"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -198,7 +198,7 @@ def test_awc_pipeline_nearest_resampling(tmp_out: Path, data_dir: Path, example_
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--resampling", "nearest"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -220,7 +220,7 @@ def test_awc_pipeline_compress_deflate(tmp_out: Path, data_dir: Path, example_di
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--compress", "deflate"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -239,7 +239,7 @@ def test_awc_pixel_values_valid(tmp_out: Path, data_dir: Path, example_dir: Path
     """
     args = _base_args(data_dir, example_dir, tmp_out)
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -264,7 +264,7 @@ def test_awc_output_aligned_to_template(tmp_out: Path, data_dir: Path, example_d
     """
     args = _base_args(data_dir, example_dir, tmp_out)
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     template_path = example_dir / "output" / "swb_grid_template.tif"
@@ -294,7 +294,7 @@ def test_missing_project_options_errors(tmp_out: Path, data_dir: Path, tmp_path:
         "--project-options", fake_toml.as_posix(),
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, _err = _run_cli(args)
     assert rc != 0, "CLI should fail when project_options.toml is missing"
 
 
@@ -314,7 +314,7 @@ def test_missing_input_raster_errors(tmp_out: Path, data_dir: Path, example_dir:
         "--project-options", (example_dir / "project_options.toml").as_posix(),
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, _err = _run_cli(args)
     assert rc != 0, "CLI should fail when input raster is missing"
 
 
@@ -334,7 +334,7 @@ def test_missing_gpkg_errors(tmp_out: Path, data_dir: Path, example_dir: Path, t
         "--project-options", (example_dir / "project_options.toml").as_posix(),
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, _err = _run_cli(args)
     assert rc != 0, "CLI should fail when GeoPackage is missing"
 
 
@@ -349,7 +349,7 @@ def test_awc_floor_leaves_nodata_cells_alone(tmp_out: Path, data_dir: Path, exam
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--awc-floor", "0.6"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     with rasterio.open(next(tmp_out.glob("*.tif"))) as ds:
@@ -371,7 +371,7 @@ def test_awc_fill_and_floor_leave_no_nodata(tmp_out: Path, data_dir: Path, examp
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--fill-nodata", "--awc-floor", "0.6"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     with rasterio.open(next(tmp_out.glob("*.tif"))) as ds:
@@ -388,7 +388,7 @@ def test_awc_ceiling_leaves_nodata_cells_alone(tmp_out: Path, data_dir: Path, ex
     """--awc-ceiling lowers only valid cells and the log reports how many."""
     args = _base_args(data_dir, example_dir, tmp_out) + ["--awc-ceiling", "1.0"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     with rasterio.open(next(tmp_out.glob("*.tif"))) as ds:
@@ -401,7 +401,7 @@ def test_awc_ceiling_leaves_nodata_cells_alone(tmp_out: Path, data_dir: Path, ex
 
 def test_awc_null_map_units_logged_and_set_to_nodata(tmp_out: Path, data_dir: Path, example_dir: Path):
     """Map units with a null AWC are reported and become nodata by default."""
-    rc, out, err = _run_cli(_base_args(data_dir, example_dir, tmp_out))
+    rc, _out, err = _run_cli(_base_args(data_dir, example_dir, tmp_out))
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     assert "Dune land" in err
@@ -413,7 +413,7 @@ def test_awc_default_option_assigns_value_to_null_map_units(tmp_out: Path, data_
     """--awc-default assigns the value and the log says so."""
     args = _base_args(data_dir, example_dir, tmp_out) + ["--awc-default", "0.6"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     assert "assigned AWC 0.6" in err
@@ -424,7 +424,7 @@ def test_awc_logs_value_distribution_and_truncation_amounts(tmp_out: Path, data_
     """The log reports the AWC distribution and how much a floor changes the data."""
     args = _base_args(data_dir, example_dir, tmp_out) + ["--fill-nodata", "--awc-floor", "0.6"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     assert "AWC before floor/ceiling (in/ft)" in err

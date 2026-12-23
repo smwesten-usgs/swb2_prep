@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Compute D8 flow direction from a DEM aligned to the canonical SWB grid template.
 
@@ -33,7 +32,11 @@ from pysheds.grid import Grid
 from rasterio.warp import Resampling
 
 from swb2_prep.common.config import load_project_options
-from swb2_prep.common.io import ensure_dtype_and_nodata, write_geotiff_xr, write_arc_ascii
+from swb2_prep.common.io import (
+    ensure_dtype_and_nodata,
+    write_arc_ascii,
+    write_geotiff_xr,
+)
 from swb2_prep.common.log import log_nodata_summary, setup_logging
 from swb2_prep.common.paths import build_output_filename
 

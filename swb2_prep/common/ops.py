@@ -1,5 +1,4 @@
 # swb2_prep/common/ops.py
-# -*- coding: utf-8 -*-
 """
 Common raster/vector operations built on xarray/rioxarray.
 
@@ -11,12 +10,10 @@ attached via the rioxarray accessor (``.rio``).
 
 from __future__ import annotations
 
-from typing import Iterable
-import numpy as np
-from scipy import ndimage
-import xarray as xr
 import geopandas as gpd
-from swb2_prep.common.utils import crs_equal
+import numpy as np
+import xarray as xr
+from scipy import ndimage
 
 
 def clip_raster_to_polygon_xr(

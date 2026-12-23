@@ -7,8 +7,9 @@ Validates:
 """
 
 from pathlib import Path
-import rioxarray as rxr
+
 import geopandas as gpd
+import rioxarray as rxr
 
 from swb2_prep.common.ops import clip_raster_to_polygon_xr
 

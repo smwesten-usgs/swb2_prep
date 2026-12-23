@@ -1,5 +1,4 @@
 # swb_cli/common/grids.py
-# -*- coding: utf-8 -*-
 """
 Grid operations using xarray/rioxarray.
 
@@ -14,20 +13,19 @@ managed via the rioxarray accessor (``.rio``).
 
 from __future__ import annotations
 
-from typing import Optional, Union
-from pathlib import Path
-
+import geopandas as gpd
 import numpy as np
 import xarray as xr
-import geopandas as gpd
 from rasterio.warp import Resampling
+
 from swb2_prep.common.utils import CRSLike
+
 
 def reproject_raster_xr(
     data_array: xr.DataArray,
     target_crs: CRSLike,
     *,
-    resolution: Optional[float] = None,
+    resolution: float | None = None,
     resampling: Resampling = Resampling.bilinear,
 ) -> xr.DataArray:
     """Reproject a raster :class:`xarray.DataArray` to a target CRS using rioxarray.
@@ -217,8 +215,8 @@ def compute_grid_dims(
     if width <= 0 or height <= 0:
         raise ValueError("Invalid extent; width/height must be positive.")
 
-    nx = int(round(width / resolution))
-    ny = int(round(height / resolution))
+    nx = round(width / resolution)
+    ny = round(height / resolution)
     if nx <= 0 or ny <= 0:
         raise ValueError("Computed grid dimensions are non-positive.")
     return nx, ny

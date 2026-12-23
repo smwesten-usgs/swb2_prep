@@ -14,11 +14,10 @@ from __future__ import annotations
 
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
-from typing import Tuple
 
 import pytest
+import tomllib
 
 rasterio = pytest.importorskip("rasterio")
 geopandas = pytest.importorskip("geopandas")
@@ -44,7 +43,7 @@ def out_dir(tmp_path: Path) -> Path:
 
 # ---------- Helpers ----------
 
-def _run(args: list[str], cwd: Path | None = None) -> Tuple[int, str, str]:
+def _run(args: list[str], cwd: Path | None = None) -> tuple[int, str, str]:
     cmd = [sys.executable, "-m", "swb2_prep.cli.define_swb_grid", *args]
     proc = subprocess.run(cmd, check=False, capture_output=True, text=True,
                           cwd=str(cwd) if cwd else None)
@@ -76,7 +75,7 @@ class TestPolygonAOI:
         - Template GeoTIFF exists with width==nx, height==ny, CRS==EPSG:5070.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--epsg", "EPSG:5070",
             "--resolution", "30",
@@ -120,7 +119,7 @@ class TestPolygonAOI:
         """
         toml_path = tmp_path / "project_options.toml"
         proj4 = "+proj=aea +lat_0=23 +lon_0=-96 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m +no_defs"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--proj4", proj4,
             "--resolution", "30",
@@ -145,7 +144,7 @@ class TestPolygonAOI:
         - Snapped xmax <= raw xmax, snapped ymax <= raw ymax.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--epsg", "EPSG:5070",
             "--resolution", "30",
@@ -173,7 +172,7 @@ class TestPolygonAOI:
         - Shapefile contains exactly 1 polygon feature with a non-null CRS.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--epsg", "EPSG:5070",
             "--resolution", "30",
@@ -206,7 +205,7 @@ class TestBboxAOI:
           South Manitou grid: (779790-772980)/30 = 227).
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--bbox", "772980", "2484990", "779790", "2491800",
             "--epsg", "EPSG:5070",
             "--resolution", "30",
@@ -234,7 +233,7 @@ class TestBboxAOI:
         - (ymax - ymin) / resolution == ny exactly.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--bbox", "100.5", "200.5", "400.7", "600.3",
             "--epsg", "EPSG:5070",
             "--resolution", "10",
@@ -268,7 +267,7 @@ class TestResolution:
         - nx > 0 and ny > 0 (grid is not degenerate).
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--epsg", "EPSG:5070",
             "--resolution", "100",
@@ -300,7 +299,7 @@ class TestInputDir:
         input_dir = tmp_path / "my_data"
         input_dir.mkdir()
 
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--epsg", "EPSG:5070",
             "--resolution", "30",
@@ -324,7 +323,7 @@ class TestInputDir:
         input_dir = tmp_path / "custom_input"
         input_dir.mkdir()
 
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--epsg", "EPSG:5070",
             "--resolution", "30",
@@ -356,7 +355,7 @@ class TestErrors:
         toml_path = tmp_path / "project_options.toml"
         toml_path.write_text('[landuse]\ncode = 42\nlabel = "forest"\n')
 
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--epsg", "EPSG:5070",
             "--resolution", "30",
@@ -450,7 +449,10 @@ class TestErrors:
 
         # Simulate a TOML written by an older version: relative template path
         text = toml_path.read_text(encoding="utf-8")
-        old_line = [l for l in text.splitlines() if l.startswith("template_tif")][0]
+        old_line = next(
+            (line for line in text.splitlines() if line.startswith("template_tif")), None
+        )
+        assert old_line is not None, "template_tif line not found in the TOML written by the first run"
         toml_path.write_text(
             text.replace(old_line, 'template_tif = "output\\\\swb_grid_template.tif"'),
             encoding="utf-8",
@@ -490,7 +492,7 @@ class TestErrors:
         - stderr indicates the conflict.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--epsg", "EPSG:5070",
             "--proj4", "+proj=aea +lat_0=23 +lon_0=-96",
@@ -512,7 +514,7 @@ class TestErrors:
         - stderr mentions CRS, --epsg, or --proj4.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--resolution", "30",
             "--project-options", toml_path.as_posix(),
@@ -532,7 +534,7 @@ class TestErrors:
         - stderr mentions --polygon or --bbox.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--epsg", "EPSG:5070",
             "--resolution", "30",
             "--project-options", toml_path.as_posix(),
@@ -552,7 +554,7 @@ class TestErrors:
         - stderr indicates that both arguments are required.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--polygon-name", "NAME",
             "--epsg", "EPSG:5070",
@@ -574,7 +576,7 @@ class TestErrors:
         - stderr indicates that both arguments are required.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--polygon-value", "something",
             "--epsg", "EPSG:5070",
@@ -596,7 +598,7 @@ class TestErrors:
         - stderr mentions 'resolution' or 'positive'.
         """
         toml_path = tmp_path / "project_options.toml"
-        rc, out, err = _run([
+        rc, _out, err = _run([
             "--polygon", (data_dir / "aoi.shp").as_posix(),
             "--epsg", "EPSG:5070",
             "--resolution", "-10",

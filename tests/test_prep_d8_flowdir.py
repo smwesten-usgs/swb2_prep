@@ -16,7 +16,6 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
-from typing import Tuple
 
 import numpy as np
 import pytest
@@ -69,7 +68,7 @@ def out_dir(tmp_path: Path) -> Path:
 
 # ---------- Helpers ----------
 
-def _run(args: list[str]) -> Tuple[int, str, str]:
+def _run(args: list[str]) -> tuple[int, str, str]:
     """Run the D8 CLI as a subprocess."""
     cmd = [sys.executable, "-m", "swb2_prep.cli.prep_d8_flowdir", *args]
     proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
@@ -86,7 +85,7 @@ def test_d8_pipeline_default_options(data_dir: Path, example_dir: Path, out_dir:
     - GeoTIFF output exists with shape 227x227, dtype int16, CRS EPSG:5070.
     - Arc ASCII output exists.
     """
-    rc, out, err = _run([
+    rc, _out, err = _run([
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
@@ -114,7 +113,7 @@ def test_d8_pipeline_with_prefix(data_dir: Path, example_dir: Path, out_dir: Pat
     - Exit code 0.
     - Output filename is 'south_manitou__d8_flowdir__30m.tif'.
     """
-    rc, out, err = _run([
+    rc, _out, err = _run([
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
@@ -133,7 +132,7 @@ def test_d8_pipeline_cubic_resampling(data_dir: Path, example_dir: Path, out_dir
     - Exit code 0.
     - Output GeoTIFF exists with correct shape.
     """
-    rc, out, err = _run([
+    rc, _out, err = _run([
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
@@ -157,7 +156,7 @@ def test_d8_pixel_values_valid(data_dir: Path, example_dir: Path, out_dir: Path)
     - Every pixel is one of {1, 2, 4, 8, 16, 32, 64, 128, -9999}.
     - No pysheds artifact values (0, 254, 255) are present.
     """
-    rc, out, err = _run([
+    rc, _out, err = _run([
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
@@ -180,7 +179,7 @@ def test_d8_has_nodata_pixels(data_dir: Path, example_dir: Path, out_dir: Path):
     Expected outcome:
     - At least some pixels have the nodata value (-9999).
     """
-    rc, out, err = _run([
+    rc, _out, err = _run([
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
@@ -203,7 +202,7 @@ def test_d8_output_aligned_to_template(data_dir: Path, example_dir: Path, out_di
     Expected outcome:
     - Output shape, transform, and CRS match the template exactly.
     """
-    rc, out, err = _run([
+    rc, _out, err = _run([
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
@@ -245,7 +244,7 @@ def test_d8_agreement_with_expected(data_dir: Path, example_dir: Path, out_dir: 
     if not expected_path.exists():
         pytest.skip(f"Expected result not found: {expected_path}")
 
-    rc, out, err = _run([
+    rc, _out, err = _run([
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),
@@ -276,7 +275,7 @@ def test_missing_project_options_errors(tmp_path: Path, data_dir: Path):
     Expected outcome:
     - Non-zero exit code.
     """
-    rc, out, err = _run([
+    rc, _out, _err = _run([
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (tmp_path / "nonexistent.toml").as_posix(),
         "--output-dir", tmp_path.as_posix(),
@@ -291,7 +290,7 @@ def test_missing_input_raster_errors(example_dir: Path, tmp_path: Path):
     Expected outcome:
     - Non-zero exit code.
     """
-    rc, out, err = _run([
+    rc, _out, _err = _run([
         "--input", (tmp_path / "nonexistent_dem.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", tmp_path.as_posix(),
@@ -302,7 +301,7 @@ def test_missing_input_raster_errors(example_dir: Path, tmp_path: Path):
 
 def test_d8_logs_nodata_summaries(data_dir: Path, example_dir: Path, out_dir: Path):
     """The log reports DEM nodata after reprojection and D8 nodata cells."""
-    rc, out, err = _run([
+    rc, _out, err = _run([
         "--input", (data_dir / "hydrosheds_dem__south_manitou.tif").as_posix(),
         "--project-options", (example_dir / "project_options.toml").as_posix(),
         "--output-dir", out_dir.as_posix(),

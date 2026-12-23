@@ -1,5 +1,4 @@
 # tests/test_io.py
-# -*- coding: utf-8 -*-
 """
 XR-first IO tests for SWB2 prep.
 
@@ -13,16 +12,15 @@ All raster tests construct small synthetic xarray.DataArray objects and attach
 CRS/transform using rioxarray’s `.rio` accessors, avoiding legacy NumPy/profile paths.
 """
 
-import numpy as np
 import geopandas as gpd
-from shapely.geometry import Polygon
-from rasterio.transform import from_origin
+import numpy as np
 import xarray as xr
+from rasterio.transform import from_origin
+from shapely.geometry import Polygon, box
 
-from shapely.geometry import box
 from swb2_prep.common.grids import (
-    reproject_raster_xr,
     reproject_polygon,
+    reproject_raster_xr,
     resample_raster_xr,
 )
 

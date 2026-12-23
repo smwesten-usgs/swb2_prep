@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Generate an SWB2 control file from processed outputs. Not yet implemented."""
 
 from __future__ import annotations

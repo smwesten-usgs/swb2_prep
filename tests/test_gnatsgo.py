@@ -18,7 +18,6 @@ from swb2_prep.common.gnatsgo import (
 )
 from swb2_prep.common.soil import read_hsg_lookup
 
-
 # ---------- Fixtures ----------
 
 @pytest.fixture
@@ -165,7 +164,9 @@ def test_read_muaggatt_missing_file_raises(tmp_path: Path):
 
 def test_soil_lookup_works_with_both_gpkg_layouts(make_muaggatt_gpkg):
     """The HSG lookup gives the same result from a FID layout and a mukey-column layout."""
-    common = dict(
+    # dict(...) with keyword arguments reads more clearly here than a dict literal
+    # with quoted keys; the dict is passed on as **common.
+    common = dict(  # noqa: C408
         mukeys=[11, 22], musym=["a", "b"], muname=["x", "y"],
         hydgrpdcd=["A", "C/D"], aws0150wta=[1.0, 2.0],
     )

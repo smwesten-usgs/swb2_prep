@@ -1,5 +1,4 @@
 # swb2_prep/common/griddef.py
-# -*- coding: utf-8 -*-
 
 """
 Read/write utilities for SWB grid definition TOML files.
@@ -16,13 +15,14 @@ The written grid definition includes:
 """
 
 from __future__ import annotations
-from pathlib import Path
-import tomllib  # Python 3.11+ TOML reader
-import toml     # External, full-feature TOML writer
-import geopandas as gpd
-from shapely.geometry import box
-from pyproj import CRS as _CRS
 
+from pathlib import Path
+
+import geopandas as gpd
+import toml  # External, full-feature TOML writer
+import tomllib  # Python 3.11+ TOML reader
+from pyproj import CRS as _CRS
+from shapely.geometry import box
 
 REQUIRED_FIELDS = [
     "crs",

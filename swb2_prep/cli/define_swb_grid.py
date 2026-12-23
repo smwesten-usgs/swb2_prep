@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Define the canonical SWB grid and write project_options.toml.
 
@@ -27,7 +26,7 @@ import tomllib
 from pyproj import CRS as _CRS
 from rasterio.transform import Affine
 
-from swb2_prep.common.grids import snap_extent, compute_grid_dims
+from swb2_prep.common.grids import compute_grid_dims, snap_extent
 from swb2_prep.common.log import setup_logging
 
 

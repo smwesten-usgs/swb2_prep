@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Soil utilities for SWB2-prep: hydrologic soil group (HSG) and available water
 capacity (AWC) lookup and reclassification.
@@ -10,7 +9,7 @@ AWC values (inches per foot).
 
 from __future__ import annotations
 
-from typing import Dict, Iterable, Optional, Union
+from collections.abc import Iterable
 
 import numpy as np
 import pandas as pd
@@ -20,15 +19,15 @@ from swb2_prep.common.utils import PathLike
 
 __all__ = [
     "HSG_MAPPING",
-    "read_hsg_lookup",
-    "list_unmapped_hsg_units",
-    "reclassify_mukey_to_hsg",
-    "read_awc_lookup",
     "list_unmapped_awc_units",
+    "list_unmapped_hsg_units",
+    "read_awc_lookup",
+    "read_hsg_lookup",
     "reclassify_mukey_to_awc",
+    "reclassify_mukey_to_hsg",
 ]
 
-HSG_MAPPING: Dict[str, int] = {
+HSG_MAPPING: dict[str, int] = {
     "A": 1,
     "B": 2,
     "C": 3,
@@ -41,7 +40,7 @@ HSG_MAPPING: Dict[str, int] = {
 
 def _read_hsg_table(
     gpkg_path: PathLike,
-    mukeys: Optional[Iterable[int]] = None,
+    mukeys: Iterable[int] | None = None,
 ) -> pd.DataFrame:
     """Read the muaggatt table and attach a numeric HSG code to each MUKEY.
 
@@ -86,9 +85,9 @@ def _read_hsg_table(
 
 def read_hsg_lookup(
     gpkg_path: PathLike,
-    default_code: Optional[int] = None,
-    mukeys: Optional[Iterable[int]] = None,
-) -> Dict[int, int]:
+    default_code: int | None = None,
+    mukeys: Iterable[int] | None = None,
+) -> dict[int, int]:
     """Read the muaggatt table from a gNATSGO GeoPackage and build a MUKEY-to-HSG lookup.
 
     Map units whose HSG value is null or not in :data:`HSG_MAPPING` are left
@@ -125,7 +124,7 @@ def read_hsg_lookup(
 
 def list_unmapped_hsg_units(
     gpkg_path: PathLike,
-    mukeys: Optional[Iterable[int]] = None,
+    mukeys: Iterable[int] | None = None,
 ) -> pd.DataFrame:
     """List map units whose HSG value is null or not in :data:`HSG_MAPPING`.
 
@@ -147,7 +146,7 @@ def list_unmapped_hsg_units(
 
 def reclassify_mukey_to_hsg(
     mukey_array: np.ndarray,
-    lookup: Dict[int, int],
+    lookup: dict[int, int],
     nodata_value: int = -1,
 ) -> np.ndarray:
     """Reclassify a MUKEY array to HSG integer codes using a lookup dictionary.
@@ -172,7 +171,7 @@ def reclassify_mukey_to_hsg(
     return output
 
 
-def _find_hsg_column(columns: pd.Index) -> Union[str, None]:
+def _find_hsg_column(columns: pd.Index) -> str | None:
     """Return the first matching HSG column name (case-insensitive).
 
     Args:
@@ -192,7 +191,7 @@ def _find_hsg_column(columns: pd.Index) -> Union[str, None]:
 
 def _read_awc_table(
     gpkg_path: PathLike,
-    mukeys: Optional[Iterable[int]] = None,
+    mukeys: Iterable[int] | None = None,
 ) -> pd.DataFrame:
     """Read the muaggatt table and compute AWC (inches per foot) for each MUKEY.
 
@@ -240,9 +239,9 @@ def _read_awc_table(
 
 def read_awc_lookup(
     gpkg_path: PathLike,
-    default_value: Optional[float] = None,
-    mukeys: Optional[Iterable[int]] = None,
-) -> Dict[int, float]:
+    default_value: float | None = None,
+    mukeys: Iterable[int] | None = None,
+) -> dict[int, float]:
     """Read the muaggatt table from a gNATSGO GeoPackage and build a MUKEY-to-AWC lookup.
 
     AWC is computed as inches per foot. The function prefers ``aws0150wta``
@@ -280,7 +279,7 @@ def read_awc_lookup(
 
 def list_unmapped_awc_units(
     gpkg_path: PathLike,
-    mukeys: Optional[Iterable[int]] = None,
+    mukeys: Iterable[int] | None = None,
 ) -> pd.DataFrame:
     """List map units whose AWC value is null.
 
@@ -303,7 +302,7 @@ def list_unmapped_awc_units(
 
 def reclassify_mukey_to_awc(
     mukey_array: np.ndarray,
-    lookup: Dict[int, float],
+    lookup: dict[int, float],
     nodata_value: float = -1.0,
 ) -> np.ndarray:
     """Reclassify a MUKEY array to AWC values (inches/foot) using a lookup dictionary.

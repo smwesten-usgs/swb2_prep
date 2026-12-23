@@ -1,14 +1,11 @@
-# -*- coding: utf-8 -*-
 """Logging configuration for SWB2-prep CLI tools."""
 
 from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
-
 
 RUN_SEPARATOR = "-" * 70
 """Line written at the start of each CLI run."""

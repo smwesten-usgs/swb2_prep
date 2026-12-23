@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+
 import tomllib
+
 
 def load_project_options(path: Path) -> dict:
     """Load a ``project_options.toml`` file into a nested dictionary.

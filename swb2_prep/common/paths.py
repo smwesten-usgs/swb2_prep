@@ -11,7 +11,7 @@ Rules:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
+
 
 def ensure_dir(path):
     """
@@ -37,7 +37,7 @@ def build_output_filename(
     resolution: float,
     units: str,
     ext: str,
-    prefix: Optional[str] = None,
+    prefix: str | None = None,
 ) -> str:
     """Construct a standardized SWB output filename.
 

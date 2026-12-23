@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Callable, Optional, Sequence
 
 import pandas as pd
 import pytest
@@ -32,8 +32,8 @@ def make_muaggatt_gpkg(tmp_path: Path) -> MakeMuaggattGpkg:
         mukeys: Sequence[int],
         musym: Sequence[str],
         muname: Sequence[str],
-        hydgrpdcd: Sequence[Optional[str]],
-        aws0150wta: Sequence[Optional[float]],
+        hydgrpdcd: Sequence[str | None],
+        aws0150wta: Sequence[float | None],
         mukey_column: bool = False,
         file_name: str = "small.gpkg",
     ) -> Path:

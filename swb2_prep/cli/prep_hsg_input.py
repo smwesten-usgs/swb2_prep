@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Prepare the hydrologic soil group (HSG) raster aligned to the canonical SWB grid template.
 
@@ -18,24 +17,27 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import gc
 from pathlib import Path
 
-import numpy as np
 import rioxarray as rxr
 import xarray as xr
 from rasterio.warp import Resampling
-import gc
 
 from swb2_prep.common.config import load_project_options
 from swb2_prep.common.gnatsgo import (
     check_mukey_coverage,
     mukey_window_to_dataarray,
-    read_mukey_window_for_template,
     read_muaggatt,
+    read_mukey_window_for_template,
     report_mukey_coverage,
     unique_mukeys,
 )
-from swb2_prep.common.io import ensure_dtype_and_nodata, write_geotiff_xr, write_arc_ascii
+from swb2_prep.common.io import (
+    ensure_dtype_and_nodata,
+    write_arc_ascii,
+    write_geotiff_xr,
+)
 from swb2_prep.common.log import log_nodata_summary, setup_logging
 from swb2_prep.common.ops import fill_nodata_nearest
 from swb2_prep.common.paths import build_output_filename

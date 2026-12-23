@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Write a small, portable subset of gNATSGO data for the SWB grid.
 
@@ -26,7 +25,6 @@ from __future__ import annotations
 import argparse
 import gc
 from pathlib import Path
-from typing import Tuple
 
 import rioxarray as rxr
 
@@ -44,7 +42,7 @@ from swb2_prep.common.io import write_geotiff_xr
 from swb2_prep.common.log import log_nodata_summary, setup_logging
 
 
-def build_subset_filenames(prefix: str) -> Tuple[str, str]:
+def build_subset_filenames(prefix: str) -> tuple[str, str]:
     """Return the MUKEY raster and GeoPackage file names for a subset.
 
     Args:

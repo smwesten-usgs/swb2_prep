@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Prepare the available water capacity (AWC) raster aligned to the canonical SWB grid template.
 
@@ -18,8 +17,8 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import logging
 import gc
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -32,13 +31,21 @@ from swb2_prep.common.config import load_project_options
 from swb2_prep.common.gnatsgo import (
     check_mukey_coverage,
     mukey_window_to_dataarray,
-    read_mukey_window_for_template,
     read_muaggatt,
+    read_mukey_window_for_template,
     report_mukey_coverage,
     unique_mukeys,
 )
-from swb2_prep.common.io import ensure_dtype_and_nodata, write_geotiff_xr, write_arc_ascii
-from swb2_prep.common.log import log_nodata_summary, log_value_distribution, setup_logging
+from swb2_prep.common.io import (
+    ensure_dtype_and_nodata,
+    write_arc_ascii,
+    write_geotiff_xr,
+)
+from swb2_prep.common.log import (
+    log_nodata_summary,
+    log_value_distribution,
+    setup_logging,
+)
 from swb2_prep.common.paths import build_output_filename
 from swb2_prep.common.soil import (
     list_unmapped_awc_units,

@@ -19,10 +19,10 @@ Directory expectation:
 
 from __future__ import annotations
 
-import sys
 import subprocess
+import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, Tuple
 
 import numpy as np
 import pytest
@@ -76,7 +76,7 @@ def tmp_out(tmp_path: Path) -> Path:
 
 # ---------- Helpers ----------
 
-def _run_cli(args: Iterable[str], cwd: Path | None = None) -> Tuple[int, str, str]:
+def _run_cli(args: Iterable[str], cwd: Path | None = None) -> tuple[int, str, str]:
     """Run the prep_hsg_input CLI as a subprocess and return (returncode, stdout, stderr)."""
     cmd = [sys.executable, "-m", "swb2_prep.cli.prep_hsg_input", "--no-log", *list(args)]
     proc = subprocess.run(cmd, check=False, capture_output=True, text=True,
@@ -111,7 +111,7 @@ def test_hsg_pipeline_default_options(tmp_out: Path, data_dir: Path, example_dir
     """
     args = _base_args(data_dir, example_dir, tmp_out)
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -135,7 +135,7 @@ def test_hsg_pipeline_with_prefix(tmp_out: Path, data_dir: Path, example_dir: Pa
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--prefix", "south_manitou"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -158,7 +158,7 @@ def test_hsg_pipeline_custom_dtype_nodata(tmp_out: Path, data_dir: Path, example
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--dtype", "int32", "--nodata", "-9999"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -180,7 +180,7 @@ def test_hsg_pipeline_uint8_dtype(tmp_out: Path, data_dir: Path, example_dir: Pa
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--dtype", "uint8", "--nodata", "0"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -202,7 +202,7 @@ def test_hsg_pipeline_compress_deflate(tmp_out: Path, data_dir: Path, example_di
     """
     args = _base_args(data_dir, example_dir, tmp_out) + ["--compress", "deflate"]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -223,7 +223,7 @@ def test_hsg_pixel_values_valid(tmp_out: Path, data_dir: Path, example_dir: Path
     """
     args = _base_args(data_dir, example_dir, tmp_out)
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     tif_list = list(tmp_out.glob("*.tif"))
@@ -248,7 +248,7 @@ def test_hsg_output_aligned_to_template(tmp_out: Path, data_dir: Path, example_d
     """
     args = _base_args(data_dir, example_dir, tmp_out)
 
-    rc, out, err = _run_cli(args)
+    rc, _out, err = _run_cli(args)
     assert rc == 0, f"CLI failed (rc={rc}). stderr:\n{err}"
 
     template_path = example_dir / "output" / "swb_grid_template.tif"
@@ -278,7 +278,7 @@ def test_missing_project_options_errors(tmp_out: Path, data_dir: Path, tmp_path:
         "--project-options", fake_toml.as_posix(),
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, _err = _run_cli(args)
     assert rc != 0, "CLI should fail when project_options.toml is missing"
 
 
@@ -298,7 +298,7 @@ def test_missing_input_raster_errors(tmp_out: Path, data_dir: Path, example_dir:
         "--project-options", (example_dir / "project_options.toml").as_posix(),
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, _err = _run_cli(args)
     assert rc != 0, "CLI should fail when input raster is missing"
 
 
@@ -318,7 +318,7 @@ def test_missing_gpkg_errors(tmp_out: Path, data_dir: Path, example_dir: Path, t
         "--project-options", (example_dir / "project_options.toml").as_posix(),
     ]
 
-    rc, out, err = _run_cli(args)
+    rc, _out, _err = _run_cli(args)
     assert rc != 0, "CLI should fail when GeoPackage is missing"
 
 

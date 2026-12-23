@@ -15,7 +15,7 @@ Every tool writes a GeoTIFF and an Arc ASCII grid (`.asc` with `.prj`). All grid
 
 ## Requirements
 
-The tools need `numpy`, `pandas`, `scipy`, `geopandas`, `shapely`, `pyproj`, `rasterio`, `xarray`, `rioxarray`, `pysheds`, `toml` and `pyarrow` (plus `tomli` before Python 3.11). A conda/mamba environment is the easiest way to get the geospatial libraries. See `DEVELOPMENT.md` for notes on running the tests.
+The tools need `numpy`, `pandas`, `scipy`, `geopandas`, `shapely`, `pyproj`, `rasterio`, `xarray`, `rioxarray`, `pysheds`, `toml`, `pyogrio` and `pyarrow`, on Python 3.11 or newer. A conda/mamba environment is the easiest way to get the geospatial libraries. See `DEVELOPMENT.md` for notes on running the tests.
 
 ## Data sources
 

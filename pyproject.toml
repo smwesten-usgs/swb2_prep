@@ -10,7 +10,7 @@ authors = [
     { name = "Steve Westenbroek", email = "smwesten@usgs.gov" }
 ]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 # Core dependencies needed for your SWB preprocessing workflow.
 dependencies = [
@@ -20,7 +20,13 @@ dependencies = [
     "geopandas>=0.13",
     "shapely>=2.0",
     "pyproj>=3.5",
-    "tomli>=2.0 ; python_version < '3.11'",
+    "pandas>=2.0",
+    "pyarrow>=14.0",
+    "pyogrio>=0.7",
+    "xarray>=2023.1",
+    "rioxarray>=0.15",
+    "pysheds>=0.4",
+    "toml>=0.10",
 ]
 
 [project.optional-dependencies]
@@ -49,3 +55,8 @@ include = ["swb2_prep*"]
 [tool.setuptools]
 # Ensure package data is included (e.g., small test rasters or soil tables)
 include-package-data = true
+
+[tool.ruff.lint]
+# PYI041: ruff prefers `float` over `int | float`. This project keeps `int | float`
+# so that both accepted types are visible in function signatures.
+ignore = ["PYI041"]

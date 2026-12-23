@@ -10,9 +10,8 @@ about the larger project configuration.
 """
 
 from pathlib import Path
-import shutil
-import pytest
-from swb2_prep.common.paths import ensure_dir, build_output_filename
+
+from swb2_prep.common.paths import build_output_filename, ensure_dir
 
 
 def test_ensure_dir_creates_directory(tmp_path):

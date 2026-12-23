@@ -1,6 +1,7 @@
 from pathlib import Path
-import tomllib
+
 import pytest
+import tomllib
 
 from swb2_prep.common.config import load_project_options
 

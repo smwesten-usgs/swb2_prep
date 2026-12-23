@@ -15,7 +15,7 @@
 
 ## Environment Note
 
-Must use the full path to the py313 Python for tests:
+Must use the py313 Python (not the base env) for tests:
 ```
 <py313-python> -m pytest tests/ -v
 ```

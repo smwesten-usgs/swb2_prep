@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 IO utilities for reading/writing rasters in SWB2 preparation workflows.
 
@@ -25,25 +24,24 @@ Notes
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional, Union
 
 import numpy as np
-import xarray as xr
 import rioxarray as rxr
-from rasterio.transform import Affine, from_origin
+import xarray as xr
+from rasterio.transform import Affine
+
 from swb2_prep.common.utils import PathLike
 
-
 __all__ = [
-    "read_raster_xr",
     "ensure_dtype_and_nodata",
-    "write_geotiff_xr",
-    "write_arc_ascii",
     "lower_left_to_transform",
+    "read_raster_xr",
+    "write_arc_ascii",
+    "write_geotiff_xr",
 ]
 
 
-def read_raster_xr(path: Union[str, Path], *, masked: bool = True) -> xr.DataArray:
+def read_raster_xr(path: str | Path, *, masked: bool = True) -> xr.DataArray:
     """
     Read a raster into an :class:`xarray.DataArray` with CRS/transform via ``rioxarray``.
 
@@ -96,7 +94,7 @@ def ensure_dtype_and_nodata(
     da: xr.DataArray,
     *,
     dtype: str,
-    nodata: Optional[Union[int, float]],
+    nodata: int | float | None,
     auto_cast_float32: bool = False,
 ) -> xr.DataArray:
     """
@@ -160,7 +158,7 @@ def write_geotiff_xr(
     data_array: xr.DataArray,
     *,
     dtype: str,
-    nodata: Optional[Union[int, float]],
+    nodata: int | float | None,
     auto_cast_float32: bool = False,
     **rasterio_kwargs,
 ) -> Path:
@@ -246,12 +244,12 @@ def write_arc_ascii(
     data_array: xr.DataArray,
     *,
     dtype: str,
-    nodata: Optional[Union[int, float]],
+    nodata: int | float | None,
     transform: Affine,
-    crs: Union[str, dict],
-    decimal_precision: Optional[int] = None,
-    significant_digits: Optional[int] = None,
-    force_cellsize: Optional[bool] = None,
+    crs: str | dict,
+    decimal_precision: int | None = None,
+    significant_digits: int | None = None,
+    force_cellsize: bool | None = None,
     auto_cast_float32: bool = False,
 ) -> Path:
     """Write an ESRI Arc ASCII Grid (AAIGrid, ``.asc``) using rioxarray with explicit dtype/nodata.

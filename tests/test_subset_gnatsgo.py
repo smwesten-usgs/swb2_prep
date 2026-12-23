@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, Tuple
 
 import numpy as np
 import pytest
@@ -25,10 +25,9 @@ from swb2_prep.cli.subset_gnatsgo import build_subset_filenames
 from swb2_prep.common.gnatsgo import read_muaggatt
 from swb2_prep.common.soil import read_hsg_lookup
 
-
 # ---------- Helpers ----------
 
-def _run_cli(args: Iterable[str]) -> Tuple[int, str, str]:
+def _run_cli(args: Iterable[str]) -> tuple[int, str, str]:
     """Run the subset_gnatsgo CLI as a subprocess and return (returncode, stdout, stderr)."""
     cmd = [sys.executable, "-m", "swb2_prep.cli.subset_gnatsgo", "--no-log", *list(args)]
     proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
@@ -217,7 +216,7 @@ def test_subset_raster_without_valid_mukeys_errors(
 
 def test_subset_missing_project_options_errors(tmp_path: Path, mukey_raster: Path, source_gpkg: Path):
     """A missing project_options.toml fails with a non-zero exit code."""
-    rc, _, err = _run_cli(_base_args(mukey_raster, source_gpkg, tmp_path / "missing.toml", tmp_path / "out"))
+    rc, _, _err = _run_cli(_base_args(mukey_raster, source_gpkg, tmp_path / "missing.toml", tmp_path / "out"))
 
     assert rc != 0
 

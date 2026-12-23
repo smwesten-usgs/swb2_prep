@@ -1,11 +1,11 @@
 # Project Status - 22 December 2026
 
-Supersedes `status__22-may-2026.md`. Dates come from the machine clock.
+Supersedes `status__22-may-2026.md` (now in `archived_design_docs/`). Dates come from the machine clock.
 
 ## Where things stand
 
 All five processing tools work end to end on the South Manitou example, and the
-full CONUS gNATSGO files can be used directly. **132 tests pass** (Python 3.13,
+full CONUS gNATSGO files can be used directly. **137 tests pass** (132 on 22 December, plus 5 for `crs_equal`) (Python 3.13,
 mamba `py313` env, with `SWB2_PREP_GNATSGO_DIR` set; three tests skip without it).
 See `DEVELOPMENT.md` for the interpreter path and the variable.
 
@@ -44,9 +44,9 @@ and documentation housekeeping.
 
 ## Next steps, in suggested order
 
-1. **Push** the unpushed commits (`git log origin/main..HEAD`).
+1. **Push** the commit made on 23 December (see `startup_here_12-23-2026.md`).
 2. **Decide open questions 1 and 2**, then implement: the landuse water rule (with tests and README text), and the D8 gap investigation. These two change what SWB2 treats as active cells.
-3. **Packaging fixes** (small): `pyproject.toml` lists only some dependencies (missing `rioxarray`, `xarray`, `pysheds`, `toml`, `pandas`, `pyarrow`); reinstall with `pip install -e .` so the `swb2-prep-gnatsgo` command exists (`python -m ...` works now).
+3. **Packaging**: done on 23 December (dependencies added, `requires-python >= 3.11`). Reinstall with `pip install -e .` so the `swb2-prep-gnatsgo` command exists (`python -m ...` works now).
 4. **Spec and requirements.** `.kiro/` is now git-ignored, so `.kiro/specs/swb2-prep-package/` (requirements, design) will never be committed. Decide whether to move the spec into `design/` and update it: no separate grid-definition file (`--project-options` replaced `--grid-def`), a `--crs` option for `--bbox` mode, fallback to `./project_options.toml`, the new gNATSGO tool, the nodata rules.
 5. **`swb2-prep-control`.** Bring the SWB2 control-file templates; implementation is mostly string templating with grid dimensions and file names (requirement 7). Consider an `[inputs]` section in `project_options.toml` that names the processed grids, which the control tool could read.
 6. **Test on other places.** A second project area, a different CRS and resolution, a geographic-CRS input, a larger AOI (memory), and the regional MUKEY rasters (Alaska EPSG:3338, Hawaii EPSG:4326 in degrees, Puerto Rico EPSG:32161), which are untested. This is the real test of "general tool".
